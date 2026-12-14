@@ -457,14 +457,14 @@
         </div>
     </div>
 
-    <!-- Header / Navbar -->
+    <!-- Header / Navbar dengan Navigasi Menu -->
     <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 no-print">
-        <div class="max-w-[1600px] mx-auto px-3 sm:px-5 h-12 flex items-center justify-between gap-3">
+        <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow shadow-emerald-500/20">
                     <i data-lucide="truck" class="w-4 h-4 text-slate-950 stroke-[2.5]"></i>
                 </div>
-                <div class="flex items-center gap-2.5">
+                <div class="flex items-center gap-2">
                     <h1 class="text-sm sm:text-base font-bold text-white tracking-tight">
                         Kalkulator Operasional Angkutan
                     </h1>
@@ -480,8 +480,45 @@
                 </div>
             </div>
 
+            <!-- Main Navigation Tabs -->
+            <nav class="flex items-center gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800 order-3 lg:order-2 w-full lg:w-auto overflow-x-auto">
+                <button @click="switchTab('dashboard')"
+                        class="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer"
+                        :class="activeTab === 'dashboard' ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white hover:bg-slate-800/80'">
+                    <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i>
+                    <span>Dashboard</span>
+                </button>
+
+                <button @click="switchTab('operasional')"
+                        class="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer"
+                        :class="activeTab === 'operasional' ? 'bg-emerald-500 text-slate-950 shadow' : 'text-slate-300 hover:text-white hover:bg-slate-800/80'">
+                    <i data-lucide="clipboard-edit" class="w-3.5 h-3.5"></i>
+                    <span>Input Operasional</span>
+                </button>
+
+                <button @click="switchTab('material')"
+                        class="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer"
+                        :class="activeTab === 'material' ? 'bg-amber-400 text-slate-950 shadow' : 'text-slate-300 hover:text-white hover:bg-slate-800/80'">
+                    <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                    <span>Master Material</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono"
+                          :class="activeTab === 'material' ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-800 text-amber-400'"
+                          x-text="materials.length"></span>
+                </button>
+
+                <button @click="switchTab('riwayat')"
+                        class="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer"
+                        :class="activeTab === 'riwayat' ? 'bg-sky-400 text-slate-950 shadow' : 'text-slate-300 hover:text-white hover:bg-slate-800/80'">
+                    <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                    <span>Riwayat Data</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono"
+                          :class="activeTab === 'riwayat' ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-800 text-sky-400'"
+                          x-text="dailyRecords.length"></span>
+                </button>
+            </nav>
+
             <!-- Action Buttons -->
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 order-2 lg:order-3">
                 <button @click="saveDailyRecord()"
                         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer"
                         title="Simpan laporan operasional tanggal aktif ke Cloud">
@@ -620,497 +657,780 @@
     </div>
 
     <!-- Main Interactive Content (Hidden when printing) -->
-    <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-3.5 space-y-3.5 no-print">
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 space-y-5 no-print">
 
-        <!-- Compact Date Bar -->
-        <section class="bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-            <div class="flex flex-wrap items-center gap-2">
-                <div class="flex items-center gap-1.5 text-emerald-400">
-                    <i data-lucide="calendar" class="w-4 h-4"></i>
-                    <span class="text-xs font-bold text-white" x-text="formatFullDateID(activeDate)"></span>
-                </div>
+        <!-- ========================================================= -->
+        <!-- MENU 1: DASHBOARD (Rekapan & List Per Hari)               -->
+        <!-- ========================================================= -->
+        <div x-show="activeTab === 'dashboard'" class="space-y-5">
 
-                <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-0.5">
-                    <button @click="shiftActiveDate(-1)"
-                            title="Hari Sebelumnya"
-                            class="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition">
-                        <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
-                    </button>
-                    <input type="date"
-                           x-model="activeDate"
-                           @change="onActiveDateChange()"
-                           class="bg-transparent text-xs font-mono font-bold text-white px-1.5 py-0.5 focus:outline-none">
-                    <button @click="shiftActiveDate(1)"
-                            title="Hari Berikutnya"
-                            class="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition">
-                        <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
-
-                <button @click="goToToday()"
-                        class="px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-                    Hari Ini
-                </button>
-
-                <span x-show="isCurrentDateSaved"
-                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                    <i data-lucide="check-circle" class="w-3 h-3 text-emerald-400"></i>
-                    <span>Tersimpan</span>
-                </span>
-                <span x-show="!isCurrentDateSaved"
-                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                    <i data-lucide="clock" class="w-3 h-3 text-amber-400"></i>
-                    <span>Belum Disimpan</span>
-                </span>
-            </div>
-
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 lg:max-w-md">
-                <input type="text"
-                       x-model="dailyNote"
-                       @input="saveState()"
-                       placeholder="Catatan / Lokasi Proyek..."
-                       class="flex-1 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none transition">
-                <button @click="saveDailyRecord()"
-                        class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shrink-0 cursor-pointer">
-                    <i data-lucide="bookmark-check" class="w-3.5 h-3.5 stroke-[2.5]"></i>
-                    <span x-text="isCurrentDateSaved ? 'Perbarui Tanggal Ini' : 'Simpan Tanggal Ini'"></span>
-                </button>
-            </div>
-        </section>
-
-        <!-- Compact Summary Cards Grid -->
-        <section class="grid grid-cols-2 lg:grid-cols-5 gap-2.5">
-            <div class="bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5">
-                <div class="flex items-center justify-between text-slate-400 mb-0.5">
-                    <span class="text-[11px] font-medium uppercase tracking-wider">Unit Mobil</span>
-                    <i data-lucide="truck" class="w-3.5 h-3.5 text-sky-400"></i>
-                </div>
-                <div class="flex items-baseline gap-1.5">
-                    <span class="text-lg sm:text-xl font-bold font-mono text-white" x-text="formatNumber(totals.totalMobil)">0</span>
-                    <span class="text-[11px] text-slate-400">Unit (<span x-text="rows.length"></span> baris)</span>
-                </div>
-            </div>
-
-            <div class="bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5">
-                <div class="flex items-center justify-between text-slate-400 mb-0.5">
-                    <span class="text-[11px] font-medium uppercase tracking-wider">Total Ritase</span>
-                    <i data-lucide="repeat" class="w-3.5 h-3.5 text-indigo-400"></i>
-                </div>
-                <div class="flex items-baseline gap-1.5">
-                    <span class="text-lg sm:text-xl font-bold font-mono text-white" x-text="formatNumber(totals.totalRitase)">0</span>
-                    <span class="text-[11px] text-slate-400">Rit</span>
-                </div>
-            </div>
-
-            <div class="bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5">
-                <div class="flex items-center justify-between text-slate-400 mb-0.5">
-                    <span class="text-[11px] font-medium uppercase tracking-wider">Total Volume</span>
-                    <i data-lucide="box" class="w-3.5 h-3.5 text-amber-400"></i>
-                </div>
-                <div class="flex items-baseline gap-1.5">
-                    <span class="text-lg sm:text-xl font-bold font-mono text-amber-400" x-text="formatNumber(totals.totalVolume)">0</span>
-                    <span class="text-[11px] text-slate-400">Index / m³</span>
-                </div>
-            </div>
-
-            <div class="bg-gradient-to-br from-emerald-950/80 to-slate-900 border border-emerald-700/50 rounded-xl px-3.5 py-2.5 col-span-2 lg:col-span-1">
-                <div class="flex items-center justify-between text-emerald-300 mb-0.5">
-                    <span class="text-[11px] font-semibold uppercase tracking-wider">Margin / Hari</span>
-                    <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-400"></i>
-                </div>
-                <div class="text-lg sm:text-xl font-bold font-mono text-emerald-400 truncate" x-text="formatRupiah(totals.grandTotalMargin)">
-                    Rp 0
-                </div>
-            </div>
-
-            <div class="bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 col-span-2 lg:col-span-1">
-                <div class="flex items-center justify-between text-slate-400 mb-0.5">
-                    <span class="text-[11px] font-medium uppercase tracking-wider">Proyeksi Bulanan</span>
-                    <div class="flex items-center gap-1 bg-slate-800 px-1.5 py-0.2 rounded text-[10px] text-slate-300">
-                        <input type="number" x-model.number="workingDays" min="1" max="31" @change="saveState()"
-                               class="w-6 bg-transparent text-center font-mono font-bold text-amber-400 focus:outline-none">
-                        <span>hr</span>
+            <!-- Dashboard Top Action & Active Date Bar -->
+            <section class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 shadow-lg">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold uppercase tracking-wider">
+                            Dashboard Ringkasan
+                        </span>
+                        <span class="text-xs text-slate-400" x-text="'Tanggal Aktif: ' + formatFullDateID(activeDate)"></span>
                     </div>
-                </div>
-                <div class="text-lg sm:text-xl font-bold font-mono text-white truncate" x-text="formatRupiah(totals.grandTotalMargin * (workingDays || 25))">
-                    Rp 0
-                </div>
-            </div>
-        </section>
-
-        <!-- Compact Pembagian Hasil (3 Pihak) -->
-        <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-            <div class="px-3.5 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900/70">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="pie-chart" class="w-4 h-4 text-indigo-400"></i>
-                    <h2 class="text-xs sm:text-sm font-bold text-white">Pembagian Hasil (Investor Maks. Rp 500.000, Sisa untuk Pekerja)</h2>
-                </div>
-                <div class="text-[11px] text-slate-400">
-                    Pool Pekerja (Sisa): <span class="font-mono font-bold text-sky-400" x-text="formatRupiah(profitSplit.pekerjaTotalDaily) + '/hr'"></span>
-                </div>
-            </div>
-
-            <div class="p-3 grid grid-cols-1 md:grid-cols-3 gap-2.5">
-                <!-- Investor (50%, Maks. Rp 500.000/hari) -->
-                <div class="bg-slate-950/90 border border-emerald-500/30 rounded-lg p-2.5 flex items-center justify-between gap-2">
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5 mb-1">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                            <span class="text-[10px] font-bold uppercase text-emerald-400">50% (Maks. Rp 500rb)</span>
-                        </div>
-                        <input type="text" x-model="splitLabels.investor" @input="saveState()"
-                               class="w-full bg-slate-900 border border-slate-800 focus:border-emerald-500 rounded px-2 py-0.5 text-xs font-semibold text-white focus:outline-none">
-                    </div>
-                    <div class="text-right shrink-0">
-                        <div class="text-sm font-bold font-mono text-emerald-400" x-text="formatRupiah(profitSplit.investorDaily)"></div>
-                        <div class="text-[10px] font-mono text-slate-400" x-text="formatRupiah(profitSplit.investorMonthly) + '/bln'"></div>
-                    </div>
-                </div>
-
-                <!-- Pekerja 1 (50% dari Sisa) -->
-                <div class="bg-slate-950/90 border border-sky-500/30 rounded-lg p-2.5 flex items-center justify-between gap-2">
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5 mb-1">
-                            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
-                            <span class="text-[10px] font-bold uppercase text-sky-400">50% Sisa Pekerja</span>
-                        </div>
-                        <input type="text" x-model="splitLabels.pekerja1" @input="saveState()"
-                               class="w-full bg-slate-900 border border-slate-800 focus:border-sky-500 rounded px-2 py-0.5 text-xs font-semibold text-white focus:outline-none">
-                    </div>
-                    <div class="text-right shrink-0">
-                        <div class="text-sm font-bold font-mono text-sky-400" x-text="formatRupiah(profitSplit.pekerja1Daily)"></div>
-                        <div class="text-[10px] font-mono text-slate-400" x-text="formatRupiah(profitSplit.pekerja1Monthly) + '/bln'"></div>
-                    </div>
-                </div>
-
-                <!-- Pekerja 2 (50% dari Sisa) -->
-                <div class="bg-slate-950/90 border border-amber-500/30 rounded-lg p-2.5 flex items-center justify-between gap-2">
-                    <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5 mb-1">
-                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-                            <span class="text-[10px] font-bold uppercase text-amber-400">50% Sisa Pekerja</span>
-                        </div>
-                        <input type="text" x-model="splitLabels.pekerja2" @input="saveState()"
-                               class="w-full bg-slate-900 border border-slate-800 focus:border-amber-500 rounded px-2 py-0.5 text-xs font-semibold text-white focus:outline-none">
-                    </div>
-                    <div class="text-right shrink-0">
-                        <div class="text-sm font-bold font-mono text-amber-400" x-text="formatRupiah(profitSplit.pekerja2Daily)"></div>
-                        <div class="text-[10px] font-mono text-slate-400" x-text="formatRupiah(profitSplit.pekerja2Monthly) + '/bln'"></div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Full-Width Tabel Operasional Armada (Membentang Penuh Sampai Kanan) -->
-        <section class="w-full bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-            <div class="px-3.5 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900/60">
-                <div class="flex items-center gap-2">
-                    <h2 class="text-xs sm:text-sm font-bold text-white">Tabel Operasional &amp; Margin Armada</h2>
-                    <span class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                        Auto-Save
-                    </span>
+                    <h2 class="text-base sm:text-lg font-bold text-white mt-1">Rekapan Operasional &amp; List Pengiriman Per Hari</h2>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <!-- Batch Upload Banyak Surat Jalan Sekaligus -->
-                    <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition cursor-pointer"
-                           title="Upload banyak foto surat jalan sekaligus lalu pisahkan per mobil">
-                        <i data-lucide="images" class="w-3.5 h-3.5"></i>
-                        <span>Upload Banyak Surat Jalan</span>
-                        <input type="file" accept="image/*" multiple @change="handleBatchPhotoFiles($event)" class="hidden">
-                    </label>
+                    <button @click="switchTab('operasional')"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/15 transition cursor-pointer">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+                        <span>Input / Edit Operasional Hari Ini</span>
+                    </button>
+                    <button @click="switchTab('material')"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition cursor-pointer">
+                        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                        <span>Master Material</span>
+                    </button>
+                    <button @click="switchTab('riwayat')"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition cursor-pointer">
+                        <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                        <span>Semua Riwayat</span>
+                    </button>
+                </div>
+            </section>
 
-                    <button @click="addRow()"
-                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer">
+            <!-- Summary Cards Grid (Akumulasi & Hari Aktif) -->
+            <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-md">
+                    <div class="flex items-center justify-between text-slate-400 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Total Hari Tercatat</span>
+                        <div class="p-1.5 rounded-lg bg-sky-500/10 text-sky-400">
+                            <i data-lucide="calendar-check" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-2xl sm:text-3xl font-bold font-mono text-white" x-text="dailyRecords.length">0</span>
+                        <span class="text-xs text-slate-400">Hari (<span x-text="formatNumber(allRecordsTotals.mobil)"></span> Mobil)</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-md">
+                    <div class="flex items-center justify-between text-slate-400 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Akumulasi Ritase</span>
+                        <div class="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-400">
+                            <i data-lucide="repeat" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-2xl sm:text-3xl font-bold font-mono text-white" x-text="formatNumber(allRecordsTotals.ritase)">0</span>
+                        <span class="text-xs text-slate-400">Rit Tersimpan</span>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-md">
+                    <div class="flex items-center justify-between text-slate-400 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Akumulasi Volume</span>
+                        <div class="p-1.5 rounded-lg bg-amber-500/10 text-amber-400">
+                            <i data-lucide="box" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-2xl sm:text-3xl font-bold font-mono text-amber-400" x-text="formatNumber(allRecordsTotals.volume)">0</span>
+                        <span class="text-xs text-slate-400">Index / m³</span>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-br from-emerald-950/80 to-slate-900 border border-emerald-700/50 rounded-xl p-4 flex flex-col justify-between shadow-md col-span-2 md:col-span-1">
+                    <div class="flex items-center justify-between text-emerald-300 mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider">Akumulasi Margin</span>
+                        <div class="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-400">
+                            <i data-lucide="wallet" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="text-xl sm:text-2xl font-bold font-mono text-emerald-400 truncate" x-text="formatRupiah(allRecordsTotals.margin)">
+                        Rp 0
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-md col-span-2 md:col-span-2 lg:col-span-1">
+                    <div class="flex items-center justify-between text-slate-400 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider">Margin Hari Aktif</span>
+                        <span class="text-[11px] font-mono text-emerald-400" x-text="activeDate"></span>
+                    </div>
+                    <div class="text-xl sm:text-2xl font-bold font-mono text-white truncate" x-text="formatRupiah(totals.grandTotalMargin)">
+                        Rp 0
+                    </div>
+                </div>
+            </section>
+
+            <!-- Dashboard Rekapan List Per Hari -->
+            <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+                <div class="px-4 sm:px-5 py-3.5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/70">
+                    <div class="flex items-center gap-2.5">
+                        <div class="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+                            <i data-lucide="list-checks" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm sm:text-base font-bold text-white">Rekapan List Per Hari</h3>
+                            <p class="text-xs text-slate-400">Ringkasan volume, ritase, margin, dan pembagian hasil setiap hari</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="month"
+                               x-model="historyMonthFilter"
+                               class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-200 focus:outline-none">
+                        <button x-show="historyMonthFilter"
+                                @click="historyMonthFilter = ''"
+                                class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+                            Semua
+                        </button>
+                        <button x-show="filteredDailyRecords.length > 0"
+                                @click="exportHistoryCSV()"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Ekspor Rekap</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                <th class="py-3 px-4">Tanggal</th>
+                                <th class="py-3 px-3">Catatan / Proyek</th>
+                                <th class="py-3 px-2.5 text-center">Mobil</th>
+                                <th class="py-3 px-2.5 text-center">Rit</th>
+                                <th class="py-3 px-2.5 text-center">Volume</th>
+                                <th class="py-3 px-3 text-right text-emerald-400">Total Margin</th>
+                                <th class="py-3 px-3 text-right text-emerald-300">Investor</th>
+                                <th class="py-3 px-3 text-right text-sky-300">Pekerja 1</th>
+                                <th class="py-3 px-3 text-right text-amber-300">Pekerja 2</th>
+                                <th class="py-3 px-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/80 text-xs sm:text-sm">
+                            <template x-for="rec in filteredDailyRecords" :key="rec.date">
+                                <tr class="odd:bg-slate-900 even:bg-slate-850/60 hover:bg-slate-800/70 transition-colors"
+                                    :class="rec.date === activeDate ? 'ring-1 ring-inset ring-emerald-500/40 bg-emerald-950/15' : ''">
+                                    <td class="py-3 px-4 whitespace-nowrap">
+                                        <span class="font-mono font-bold text-white" x-text="formatFullDateID(rec.date)"></span>
+                                        <span x-show="rec.date === activeDate"
+                                              class="ml-1.5 px-2 py-0.5 text-[10px] font-semibold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                            Aktif
+                                        </span>
+                                    </td>
+                                    <td class="py-3 px-3 max-w-[220px] truncate text-slate-300" x-text="rec.dailyNote || '-'"></td>
+                                    <td class="py-3 px-2.5 text-center font-mono text-slate-200" x-text="formatNumber(rec.totals?.totalMobil || 0)"></td>
+                                    <td class="py-3 px-2.5 text-center font-mono text-slate-200" x-text="formatNumber(rec.totals?.totalRitase || 0)"></td>
+                                    <td class="py-3 px-2.5 text-center font-mono text-amber-400" x-text="formatNumber(rec.totals?.totalVolume || 0) + ' m³'"></td>
+                                    <td class="py-3 px-3 text-right font-mono font-bold text-emerald-400 whitespace-nowrap" x-text="formatRupiah(rec.totals?.grandTotalMargin || 0)"></td>
+                                    <td class="py-3 px-3 text-right font-mono text-slate-200 whitespace-nowrap" x-text="formatRupiah(rec.profitSplit?.investorDaily || 0)"></td>
+                                    <td class="py-3 px-3 text-right font-mono text-slate-200 whitespace-nowrap" x-text="formatRupiah(rec.profitSplit?.pekerja1Daily || 0)"></td>
+                                    <td class="py-3 px-3 text-right font-mono text-slate-200 whitespace-nowrap" x-text="formatRupiah(rec.profitSplit?.pekerja2Daily || 0)"></td>
+                                    <td class="py-3 px-4 text-center whitespace-nowrap">
+                                        <div class="inline-flex items-center gap-1.5">
+                                            <button @click="openDetailModal(rec)"
+                                                    class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+                                                Detail
+                                            </button>
+                                            <button @click="printSavedRecord(rec)"
+                                                    title="Cetak laporan tanggal ini"
+                                                    class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+                                                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                            <button @click="loadRecordToEditor(rec)"
+                                                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30">
+                                                Buka
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+
+                            <tr x-show="filteredDailyRecords.length === 0">
+                                <td colspan="10" class="py-10 text-center text-slate-500 text-xs sm:text-sm">
+                                    <p x-text="cloudStatus === 'connecting' ? 'Memuat data rekapan...' : 'Belum ada data harian tersimpan.'"></p>
+                                    <button @click="switchTab('operasional')"
+                                            class="mt-2 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+                                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                        <span>Mulai Input Operasional</span>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+
+                        <tfoot x-show="filteredDailyRecords.length > 0" class="bg-slate-950 border-t border-slate-700 font-mono text-xs sm:text-sm">
+                            <tr>
+                                <td colspan="2" class="py-3 px-4 font-sans font-bold text-slate-300 uppercase">
+                                    Total Rekapan (<span x-text="filteredDailyRecords.length"></span> Hari)
+                                </td>
+                                <td class="py-3 px-2.5 text-center font-bold text-white" x-text="formatNumber(historyTotals.mobil)"></td>
+                                <td class="py-3 px-2.5 text-center font-bold text-white" x-text="formatNumber(historyTotals.ritase)"></td>
+                                <td class="py-3 px-2.5 text-center font-bold text-amber-400" x-text="formatNumber(historyTotals.volume) + ' m³'"></td>
+                                <td class="py-3 px-3 text-right font-bold text-emerald-400 whitespace-nowrap" x-text="formatRupiah(historyTotals.margin)"></td>
+                                <td class="py-3 px-3 text-right font-bold text-emerald-300 whitespace-nowrap" x-text="formatRupiah(historyTotals.investor)"></td>
+                                <td class="py-3 px-3 text-right font-bold text-sky-300 whitespace-nowrap" x-text="formatRupiah(historyTotals.pekerja1)"></td>
+                                <td class="py-3 px-3 text-right font-bold text-amber-300 whitespace-nowrap" x-text="formatRupiah(historyTotals.pekerja2)"></td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- MENU 2: INPUT OPERASIONAL HARIAN & BAGI HASIL             -->
+        <!-- ========================================================= -->
+        <div x-show="activeTab === 'operasional'" class="space-y-5" style="display: none;">
+
+            <!-- Proportional Date & Action Bar -->
+            <section class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3.5 space-y-3.5 shadow-lg">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex items-center gap-2 text-emerald-400">
+                            <div class="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                                <i data-lucide="calendar" class="w-4 h-4"></i>
+                            </div>
+                            <span class="text-sm sm:text-base font-bold text-white" x-text="formatFullDateID(activeDate)"></span>
+                        </div>
+
+                        <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-1">
+                            <button @click="shiftActiveDate(-1)"
+                                    title="Hari Sebelumnya"
+                                    class="p-1.5 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            </button>
+                            <input type="date"
+                                   x-model="activeDate"
+                                   @change="onActiveDateChange()"
+                                   class="bg-transparent text-xs sm:text-sm font-mono font-bold text-white px-2 py-0.5 focus:outline-none">
+                            <button @click="shiftActiveDate(1)"
+                                    title="Hari Berikutnya"
+                                    class="p-1.5 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <button @click="goToToday()"
+                                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                            Hari Ini
+                        </button>
+
+                        <span x-show="isCurrentDateSaved"
+                              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                            <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span>Tersimpan (Lanjutkan)</span>
+                        </span>
+                        <span x-show="!isCurrentDateSaved"
+                              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-sky-500/10 text-sky-300 border border-sky-500/25">
+                            <i data-lucide="file-plus-2" class="w-3.5 h-3.5 text-sky-400"></i>
+                            <span>Form Baru (Belum Terisi)</span>
+                        </span>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 lg:max-w-xl">
+                        <input type="text"
+                               x-model="dailyNote"
+                               @input="saveState()"
+                               placeholder="Catatan / Lokasi Proyek hari ini..."
+                               class="flex-1 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg px-3 py-2 text-xs sm:text-sm text-slate-200 placeholder-slate-500 focus:outline-none transition">
+                        <button @click="saveDailyRecord()"
+                                class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/15 transition shrink-0 cursor-pointer">
+                            <i data-lucide="bookmark-check" class="w-4 h-4 stroke-[2.5]"></i>
+                            <span x-text="isCurrentDateSaved ? 'Perbarui Tanggal Ini' : 'Simpan Tanggal Ini'"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kalender List Cepat Per Tanggal dalam Bulan -->
+                <div class="pt-3 border-t border-slate-800/90 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-slate-300">Kalender List Bulan:</span>
+                            <input type="month"
+                                   x-model="calendarMonth"
+                                   class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-mono font-semibold text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div class="flex items-center gap-3 text-[11px] text-slate-400">
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>
+                                <span>Tanggal Aktif</span>
+                            </span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-sky-500/30 border border-sky-400/60"></span>
+                                <span>Sudah Terisi (Klik untuk Lanjut)</span>
+                            </span>
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-slate-950 border border-slate-700"></span>
+                                <span>Kosong (Klik untuk Baru)</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-7 sm:grid-cols-10 md:grid-cols-16 lg:grid-cols-[repeat(16,minmax(0,1fr))] gap-1.5">
+                        <template x-for="calDay in calendarDaysList" :key="calDay.iso">
+                            <button @click="selectCalendarDate(calDay.iso)"
+                                    :disabled="calDay.isDisabled"
+                                    :title="calDay.isDisabled ? (calDay.fullLabel + ' • Nonaktif (bukan tanggal hari ini atau belum terisi)') : (calDay.hasData ? (calDay.fullLabel + ' • Sudah terisi (klik untuk lanjut)') : (calDay.fullLabel + ' • Hari ini (klik untuk isi)'))"
+                                    class="flex flex-col items-center justify-center py-1.5 px-1 rounded-lg border transition relative"
+                                    :class="calDay.isDisabled
+                                        ? 'bg-slate-950/40 text-slate-600 border-slate-900 opacity-45 cursor-not-allowed'
+                                        : (calDay.iso === activeDate
+                                            ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold shadow-md shadow-emerald-500/20 cursor-pointer'
+                                            : (calDay.hasData
+                                                ? 'bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border-sky-500/40 font-semibold cursor-pointer'
+                                                : 'bg-slate-950/90 hover:bg-slate-800 text-slate-200 hover:text-white border-slate-700 cursor-pointer'))">
+                                <span class="text-[9px] uppercase tracking-tighter opacity-80" x-text="calDay.dayShort"></span>
+                                <span class="font-mono text-xs sm:text-sm leading-tight" x-text="calDay.dayNum"></span>
+                                <span x-show="calDay.hasData"
+                                      class="w-1.5 h-1.5 rounded-full mt-0.5"
+                                      :class="calDay.iso === activeDate ? 'bg-slate-950' : 'bg-sky-400'"></span>
+                                <span x-show="!calDay.hasData" class="w-1.5 h-1.5 mt-0.5"></span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Proportional Pembagian Hasil (3 Pihak - Full Scale & Balanced) -->
+            <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+                <div class="px-4 sm:px-5 py-3.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-900/70">
+                    <div class="flex items-center gap-2.5">
+                        <div class="p-2 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-400">
+                            <i data-lucide="pie-chart" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-sm sm:text-base font-bold text-white">Pembagian Hasil (3 Pihak)</h2>
+                            <p class="text-xs text-slate-400">Investor 50% (Maks. Rp 500.000/hari), sisanya dibagi rata 50% : 50% untuk Pekerja</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 bg-slate-950/90 border border-slate-800 rounded-lg px-3.5 py-2 text-xs">
+                        <div>
+                            <span class="text-slate-400 block text-[11px]">Pool Sisa Pekerja / Hari:</span>
+                            <span class="font-mono font-bold text-sm text-sky-400" x-text="formatRupiah(profitSplit.pekerjaTotalDaily)"></span>
+                        </div>
+                        <div class="h-7 w-px bg-slate-800"></div>
+                        <div>
+                            <span class="text-slate-400 block text-[11px]">Pool Bulanan (<span x-text="workingDays || 25"></span> hr):</span>
+                            <span class="font-mono font-semibold text-sm text-slate-200" x-text="formatRupiah(profitSplit.pekerjaTotalMonthly)"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Pihak 1: Investor (50%, Maks. Rp 500.000/hari) -->
+                    <div class="bg-slate-950/90 border border-emerald-500/35 rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4 relative overflow-hidden">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Pihak 1 &bull; Investor</span>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 font-mono text-xs font-bold text-emerald-300">
+                                Maks. Rp 500rb
+                            </span>
+                        </div>
+
+                        <div>
+                            <input type="text" x-model="splitLabels.investor" @input="saveState()"
+                                   class="w-full bg-slate-900 border border-slate-700/90 focus:border-emerald-500 rounded-lg px-3 py-2 text-sm sm:text-base font-bold text-white focus:outline-none transition">
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-800/90 space-y-2">
+                            <div class="flex items-baseline justify-between">
+                                <span class="text-xs text-slate-400">Bagian Harian:</span>
+                                <span class="text-xl sm:text-2xl font-bold font-mono text-emerald-400" x-text="formatRupiah(profitSplit.investorDaily)"></span>
+                            </div>
+                            <div class="flex items-center justify-between bg-slate-900/90 px-3 py-2 rounded-lg border border-slate-800">
+                                <span class="text-xs text-slate-400">Estimasi Bulanan (<span x-text="workingDays || 25"></span> hr):</span>
+                                <span class="text-sm font-bold font-mono text-slate-200" x-text="formatRupiah(profitSplit.investorMonthly)"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pihak 2: Pekerja 1 (50% dari Sisa) -->
+                    <div class="bg-slate-950/90 border border-sky-500/35 rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4 relative overflow-hidden">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                                <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Pihak 2 &bull; Pekerja A</span>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/30 font-mono text-xs font-bold text-sky-300">
+                                50% Sisa
+                            </span>
+                        </div>
+
+                        <div>
+                            <input type="text" x-model="splitLabels.pekerja1" @input="saveState()"
+                                   class="w-full bg-slate-900 border border-slate-700/90 focus:border-sky-500 rounded-lg px-3 py-2 text-sm sm:text-base font-bold text-white focus:outline-none transition">
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-800/90 space-y-2">
+                            <div class="flex items-baseline justify-between">
+                                <span class="text-xs text-slate-400">Bagian Harian:</span>
+                                <span class="text-xl sm:text-2xl font-bold font-mono text-sky-400" x-text="formatRupiah(profitSplit.pekerja1Daily)"></span>
+                            </div>
+                            <div class="flex items-center justify-between bg-slate-900/90 px-3 py-2 rounded-lg border border-slate-800">
+                                <span class="text-xs text-slate-400">Estimasi Bulanan (<span x-text="workingDays || 25"></span> hr):</span>
+                                <span class="text-sm font-bold font-mono text-slate-200" x-text="formatRupiah(profitSplit.pekerja1Monthly)"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pihak 3: Pekerja 2 (50% dari Sisa) -->
+                    <div class="bg-slate-950/90 border border-amber-500/35 rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4 relative overflow-hidden">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                                <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Pihak 3 &bull; Pekerja B</span>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 font-mono text-xs font-bold text-amber-300">
+                                50% Sisa
+                            </span>
+                        </div>
+
+                        <div>
+                            <input type="text" x-model="splitLabels.pekerja2" @input="saveState()"
+                                   class="w-full bg-slate-900 border border-slate-700/90 focus:border-amber-500 rounded-lg px-3 py-2 text-sm sm:text-base font-bold text-white focus:outline-none transition">
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-800/90 space-y-2">
+                            <div class="flex items-baseline justify-between">
+                                <span class="text-xs text-slate-400">Bagian Harian:</span>
+                                <span class="text-xl sm:text-2xl font-bold font-mono text-amber-400" x-text="formatRupiah(profitSplit.pekerja2Daily)"></span>
+                            </div>
+                            <div class="flex items-center justify-between bg-slate-900/90 px-3 py-2 rounded-lg border border-slate-800">
+                                <span class="text-xs text-slate-400">Estimasi Bulanan (<span x-text="workingDays || 25"></span> hr):</span>
+                                <span class="text-sm font-bold font-mono text-slate-200" x-text="formatRupiah(profitSplit.pekerja2Monthly)"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Full-Width Tabel Operasional Armada -->
+            <section class="w-full bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+                <div class="px-3.5 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900/60">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-xs sm:text-sm font-bold text-white">Tabel Operasional &amp; Margin Armada</h2>
+                        <span class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            Auto-Save
+                        </span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Batch Upload Banyak Surat Jalan Sekaligus -->
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition cursor-pointer"
+                               title="Upload banyak foto surat jalan sekaligus lalu pisahkan per mobil">
+                            <i data-lucide="images" class="w-3.5 h-3.5"></i>
+                            <span>Upload Banyak Surat Jalan</span>
+                            <input type="file" accept="image/*" multiple @change="handleBatchPhotoFiles($event)" class="hidden">
+                        </label>
+
+                        <button @click="addRow()"
+                                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer">
+                            <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+                            <span>Tambah Baris</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                <th class="py-2.5 px-2.5 text-center w-9">#</th>
+                                <th class="py-2.5 px-3 min-w-[200px]">Material &amp; Catatan</th>
+                                <th class="py-2.5 px-3 min-w-[200px]">No. Plat &amp; Supir</th>
+                                <th class="py-2.5 px-2.5 text-center min-w-[140px]">Surat Jalan</th>
+                                <th class="py-2.5 px-2 text-center w-16">Mobil</th>
+                                <th class="py-2.5 px-2 text-center w-20">Rit</th>
+                                <th class="py-2.5 px-2 text-center w-20">Index</th>
+                                <th class="py-2.5 px-2.5 text-right min-w-[105px]">Margin/Idx</th>
+                                <th class="py-2.5 px-2.5 text-right min-w-[105px] bg-slate-900/50">Margin/Rit</th>
+                                <th class="py-2.5 px-3 text-right min-w-[125px] text-emerald-400">Total</th>
+                                <th class="py-2.5 px-2 text-center w-16">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/80 text-xs">
+                            <template x-for="(row, idx) in rows" :key="row.id">
+                                <tr class="odd:bg-slate-900 even:bg-slate-850/60 hover:bg-slate-800/70 transition-colors">
+                                    <!-- No -->
+                                    <td class="py-2 px-2.5 text-center font-mono text-xs text-slate-500" x-text="idx + 1"></td>
+
+                                    <!-- Material & Note -->
+                                    <td class="py-2 px-3">
+                                        <div class="space-y-1.5">
+                                            <select x-model="row.materialId"
+                                                    @change="onRowMaterialChange(row)"
+                                                    class="w-full bg-slate-950/90 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-emerald-500 transition">
+                                                <option value="">-- Manual --</option>
+                                                <template x-for="mat in materials" :key="mat.id">
+                                                    <option :value="mat.id" x-text="mat.name"></option>
+                                                </template>
+                                            </select>
+                                            <input type="text"
+                                                   x-model="row.note"
+                                                   @input="saveState()"
+                                                   placeholder="Armada / Catatan..."
+                                                   class="w-full bg-slate-950/90 border border-slate-700/90 focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-white placeholder-slate-500 focus:outline-none transition">
+                                        </div>
+                                    </td>
+
+                                    <!-- Nomor Plat & Nama Supir -->
+                                    <td class="py-2 px-3">
+                                        <div class="space-y-1.5">
+                                            <input type="text"
+                                                   x-model="row.plateNumber"
+                                                   @input="row.plateNumber = (row.plateNumber || '').toUpperCase(); saveState()"
+                                                   placeholder="B 1234 XYZ"
+                                                   title="Nomor Plat Kendaraan"
+                                                   class="w-full bg-slate-950/90 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 font-mono text-xs sm:text-sm font-bold uppercase tracking-wide text-amber-300 placeholder-slate-600 focus:outline-none transition">
+                                            <input type="text"
+                                                   x-model="row.driverName"
+                                                   @input="saveState()"
+                                                   placeholder="Nama Supir..."
+                                                   title="Nama Supir Armada"
+                                                   class="w-full bg-slate-950/90 border border-slate-700/90 focus:border-sky-500 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-white placeholder-slate-500 focus:outline-none transition">
+                                        </div>
+                                    </td>
+
+                                    <!-- Surat Jalan (Multi-Photo Upload & Thumbnails Per Mobil) -->
+                                    <td class="py-2 px-2.5 text-center align-middle">
+                                        <div class="flex flex-col items-center justify-center gap-1.5">
+                                            <template x-if="getRowPhotos(row).length > 0">
+                                                <div class="flex flex-col items-center gap-1">
+                                                    <div class="flex flex-wrap items-center justify-center gap-1.5 max-w-[155px]">
+                                                        <template x-for="(pSrc, pIdx) in getRowPhotos(row)" :key="pIdx">
+                                                            <div class="relative inline-flex items-center justify-center group/photo">
+                                                                <img :src="pSrc"
+                                                                     alt="Surat Jalan"
+                                                                     @click="openImagePreview(pSrc, getMaterialNameFromList(materials, row.materialId) + (row.plateNumber ? ' • ' + row.plateNumber : '') + ' (' + (row.note || 'Baris ' + (idx + 1)) + ') - Foto ' + (pIdx + 1))"
+                                                                     title="Klik untuk memperbesar surat jalan"
+                                                                     class="max-h-14 max-w-[68px] w-auto h-auto object-contain rounded border border-slate-600 cursor-zoom-in hover:border-emerald-400 transition bg-slate-950 shadow">
+                                                                <button @click.stop="removeRowPhotoAt(idx, pIdx)"
+                                                                        title="Hapus foto ini"
+                                                                        class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow opacity-90 hover:opacity-100 transition">
+                                                                    <i data-lucide="x" class="w-2.5 h-2.5"></i>
+                                                                </button>
+                                                            </div>
+                                                        </template>
+                                                    </div>
+                                                    <div class="flex items-center gap-1.5">
+                                                        <span class="text-[10px] font-mono text-emerald-400 font-semibold"
+                                                              x-text="getRowPhotos(row).length + ' foto'"></span>
+                                                        <label class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] text-sky-300 cursor-pointer transition"
+                                                               title="Tambah foto surat jalan lagi untuk mobil ini">
+                                                            <i data-lucide="plus" class="w-2.5 h-2.5"></i>
+                                                            <span>Foto</span>
+                                                            <input type="file"
+                                                                   accept="image/*"
+                                                                   multiple
+                                                                   @change="handlePhotoUpload($event, idx)"
+                                                                   class="hidden">
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </template>
+
+                                            <template x-if="getRowPhotos(row).length === 0">
+                                                <label class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-950/90 hover:bg-slate-800 border border-dashed border-slate-700 hover:border-emerald-500/60 text-slate-400 hover:text-emerald-300 cursor-pointer transition text-xs font-medium"
+                                                       title="Upload atau ambil foto surat jalan">
+                                                    <i data-lucide="camera" class="w-4 h-4"></i>
+                                                    <span>Foto</span>
+                                                    <input type="file"
+                                                           accept="image/*"
+                                                           multiple
+                                                           @change="handlePhotoUpload($event, idx)"
+                                                           class="hidden">
+                                                </label>
+                                            </template>
+                                        </div>
+                                    </td>
+
+                                    <!-- Mobil -->
+                                    <td class="py-2 px-2">
+                                        <input type="number"
+                                               x-model.number="row.mobil"
+                                               @input="saveState()"
+                                               min="0" step="1"
+                                               class="w-full bg-slate-950/90 border border-slate-700 focus:border-emerald-500 rounded-lg px-1.5 py-1.5 text-center font-mono text-xs sm:text-sm font-semibold text-white focus:outline-none">
+                                    </td>
+
+                                    <!-- Rit (Mendukung Koma/Desimal) -->
+                                    <td class="py-2 px-2">
+                                        <input type="text"
+                                               inputmode="decimal"
+                                               :value="formatDecimalInput(row.rit)"
+                                               @input="updateDecimalField(row, 'rit', $event.target.value)"
+                                               @blur="$event.target.value = formatDecimalInput(row.rit)"
+                                               placeholder="0"
+                                               title="Ritase (bisa koma, contoh: 2,5)"
+                                               class="w-full bg-slate-950/90 border border-slate-700 focus:border-emerald-500 rounded-lg px-1.5 py-1.5 text-center font-mono text-xs sm:text-sm font-semibold text-white focus:outline-none">
+                                    </td>
+
+                                    <!-- Index (Mendukung Koma/Desimal) -->
+                                    <td class="py-2 px-2">
+                                        <input type="text"
+                                               inputmode="decimal"
+                                               :value="formatDecimalInput(row.index)"
+                                               @input="updateDecimalField(row, 'index', $event.target.value)"
+                                               @blur="$event.target.value = formatDecimalInput(row.index)"
+                                               placeholder="0"
+                                               title="Index / m³ (bisa koma, contoh: 7,5)"
+                                               class="w-full bg-slate-950/90 border border-slate-700 focus:border-amber-500 rounded-lg px-1.5 py-1.5 text-center font-mono text-xs sm:text-sm font-semibold text-amber-300 focus:outline-none">
+                                    </td>
+
+                                    <!-- Margin / Index -->
+                                    <td class="py-2 px-2.5">
+                                        <input type="number"
+                                               x-model.number="row.marginPerIndex"
+                                               @input="saveState()"
+                                               step="500"
+                                               class="w-full bg-slate-950/90 border border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-1.5 text-right font-mono text-xs sm:text-sm font-semibold text-slate-100 focus:outline-none">
+                                    </td>
+
+                                    <!-- Margin / Rit -->
+                                    <td class="py-2 px-2.5 text-right font-mono text-xs sm:text-sm text-slate-300 bg-slate-950/30">
+                                        <span x-text="formatNumber(calcMarginPerRit(row))"></span>
+                                    </td>
+
+                                    <!-- Total Margin -->
+                                    <td class="py-2 px-3 text-right font-mono font-bold text-xs sm:text-sm text-emerald-400">
+                                        <span x-text="formatRupiah(calcRowTotal(row))"></span>
+                                    </td>
+
+                                    <!-- Aksi -->
+                                    <td class="py-2 px-2 text-center">
+                                        <div class="flex items-center justify-center gap-0.5">
+                                            <button @click="duplicateRow(idx)"
+                                                    title="Duplikat baris"
+                                                    class="p-1.5 rounded-lg text-slate-400 hover:text-sky-400 hover:bg-slate-800 transition">
+                                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                            <button @click="removeRow(idx)"
+                                                    title="Hapus baris"
+                                                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition">
+                                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+
+                            <tr x-show="rows.length === 0">
+                                <td colspan="11" class="py-6 text-center text-slate-500 text-xs">
+                                    Belum ada baris armada.
+                                    <button @click="addRow()" class="font-semibold text-emerald-400 hover:underline ml-1">
+                                        + Tambah Baris
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+
+                        <tfoot class="bg-slate-950 border-t border-slate-700 font-mono text-xs sm:text-sm">
+                            <tr>
+                                <td colspan="4" class="py-2.5 px-3 font-sans font-bold text-slate-300 uppercase">Total</td>
+                                <td class="py-2.5 px-2 text-center font-bold text-white" x-text="formatNumber(totals.totalMobil)"></td>
+                                <td class="py-2.5 px-2 text-center font-bold text-white" x-text="formatNumber(totals.totalRitase)"></td>
+                                <td class="py-2.5 px-2 text-center font-bold text-amber-400" x-text="formatNumber(totals.totalVolume)"></td>
+                                <td class="py-2.5 px-2.5 text-right text-slate-500">-</td>
+                                <td class="py-2.5 px-2.5 text-right font-semibold text-slate-300" x-text="formatNumber(totals.sumMarginPerRit)"></td>
+                                <td class="py-2.5 px-3 text-right font-bold text-sm sm:text-base text-emerald-400" x-text="formatRupiah(totals.grandTotalMargin)"></td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- MENU 3: MASTER HARGA MATERIAL (Menu Terpisah)             -->
+        <!-- ========================================================= -->
+        <section x-show="activeTab === 'material'" class="w-full bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg" style="display: none;">
+            <div class="px-4 sm:px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-900/60">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-white">Master Harga Material</h2>
+                        <p class="text-xs text-slate-400">Atur harga ambil, harga jual, dan selisih margin otomatis untuk setiap jenis material</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button @click="switchTab('operasional')"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                        <span>Ke Input Operasional</span>
+                    </button>
+                    <button @click="addMaterial()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition">
                         <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[2.5]"></i>
-                        <span>Tambah Baris</span>
+                        <span>Tambah Material</span>
                     </button>
                 </div>
             </div>
 
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                            <th class="py-2.5 px-2.5 text-center w-9">#</th>
-                            <th class="py-2.5 px-3 min-w-[200px]">Material &amp; Catatan</th>
-                            <th class="py-2.5 px-3 min-w-[200px]">No. Plat &amp; Supir</th>
-                            <th class="py-2.5 px-2.5 text-center min-w-[140px]">Surat Jalan</th>
-                            <th class="py-2.5 px-2 text-center w-16">Mobil</th>
-                            <th class="py-2.5 px-2 text-center w-20">Rit</th>
-                            <th class="py-2.5 px-2 text-center w-20">Index</th>
-                            <th class="py-2.5 px-2.5 text-right min-w-[105px]">Margin/Idx</th>
-                            <th class="py-2.5 px-2.5 text-right min-w-[105px] bg-slate-900/50">Margin/Rit</th>
-                            <th class="py-2.5 px-3 text-right min-w-[125px] text-emerald-400">Total</th>
-                            <th class="py-2.5 px-2 text-center w-16">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-800/80 text-xs">
-                        <template x-for="(row, idx) in rows" :key="row.id">
-                            <tr class="odd:bg-slate-900 even:bg-slate-850/60 hover:bg-slate-800/70 transition-colors">
-                                <!-- No -->
-                                <td class="py-2 px-2.5 text-center font-mono text-xs text-slate-500" x-text="idx + 1"></td>
-
-                                <!-- Material & Note -->
-                                <td class="py-2 px-3">
-                                    <div class="space-y-1.5">
-                                        <select x-model="row.materialId"
-                                                @change="onRowMaterialChange(row)"
-                                                class="w-full bg-slate-950/90 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-emerald-500 transition">
-                                            <option value="">-- Manual --</option>
-                                            <template x-for="mat in materials" :key="mat.id">
-                                                <option :value="mat.id" x-text="mat.name"></option>
-                                            </template>
-                                        </select>
-                                        <input type="text"
-                                               x-model="row.note"
-                                               @input="saveState()"
-                                               placeholder="Armada / Catatan..."
-                                               class="w-full bg-slate-950/90 border border-slate-700/90 focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-white placeholder-slate-500 focus:outline-none transition">
-                                    </div>
-                                </td>
-
-                                <!-- Nomor Plat & Nama Supir -->
-                                <td class="py-2 px-3">
-                                    <div class="space-y-1.5">
-                                        <input type="text"
-                                               x-model="row.plateNumber"
-                                               @input="row.plateNumber = (row.plateNumber || '').toUpperCase(); saveState()"
-                                               placeholder="B 1234 XYZ"
-                                               title="Nomor Plat Kendaraan"
-                                               class="w-full bg-slate-950/90 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 font-mono text-xs sm:text-sm font-bold uppercase tracking-wide text-amber-300 placeholder-slate-600 focus:outline-none transition">
-                                        <input type="text"
-                                               x-model="row.driverName"
-                                               @input="saveState()"
-                                               placeholder="Nama Supir..."
-                                               title="Nama Supir Armada"
-                                               class="w-full bg-slate-950/90 border border-slate-700/90 focus:border-sky-500 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-white placeholder-slate-500 focus:outline-none transition">
-                                    </div>
-                                </td>
-
-                                <!-- Surat Jalan (Multi-Photo Upload & Thumbnails Per Mobil) -->
-                                <td class="py-2 px-2.5 text-center align-middle">
-                                    <div class="flex flex-col items-center justify-center gap-1.5">
-                                        <template x-if="getRowPhotos(row).length > 0">
-                                            <div class="flex flex-col items-center gap-1">
-                                                <div class="flex flex-wrap items-center justify-center gap-1.5 max-w-[155px]">
-                                                    <template x-for="(pSrc, pIdx) in getRowPhotos(row)" :key="pIdx">
-                                                        <div class="relative inline-flex items-center justify-center group/photo">
-                                                            <img :src="pSrc"
-                                                                 alt="Surat Jalan"
-                                                                 @click="openImagePreview(pSrc, getMaterialNameFromList(materials, row.materialId) + (row.plateNumber ? ' • ' + row.plateNumber : '') + ' (' + (row.note || 'Baris ' + (idx + 1)) + ') - Foto ' + (pIdx + 1))"
-                                                                 title="Klik untuk memperbesar surat jalan"
-                                                                 class="max-h-14 max-w-[68px] w-auto h-auto object-contain rounded border border-slate-600 cursor-zoom-in hover:border-emerald-400 transition bg-slate-950 shadow">
-                                                            <button @click.stop="removeRowPhotoAt(idx, pIdx)"
-                                                                    title="Hapus foto ini"
-                                                                    class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow opacity-90 hover:opacity-100 transition">
-                                                                <i data-lucide="x" class="w-2.5 h-2.5"></i>
-                                                            </button>
-                                                        </div>
-                                                    </template>
-                                                </div>
-                                                <div class="flex items-center gap-1.5">
-                                                    <span class="text-[10px] font-mono text-emerald-400 font-semibold"
-                                                          x-text="getRowPhotos(row).length + ' foto'"></span>
-                                                    <label class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] text-sky-300 cursor-pointer transition"
-                                                           title="Tambah foto surat jalan lagi untuk mobil ini">
-                                                        <i data-lucide="plus" class="w-2.5 h-2.5"></i>
-                                                        <span>Foto</span>
-                                                        <input type="file"
-                                                               accept="image/*"
-                                                               multiple
-                                                               @change="handlePhotoUpload($event, idx)"
-                                                               class="hidden">
-                                                    </label>
-                                                </div>
-                                            </div>
-                                        </template>
-
-                                        <template x-if="getRowPhotos(row).length === 0">
-                                            <label class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-lg bg-slate-950/90 hover:bg-slate-800 border border-dashed border-slate-700 hover:border-emerald-500/60 text-slate-400 hover:text-emerald-300 cursor-pointer transition text-xs font-medium"
-                                                   title="Upload atau ambil foto surat jalan">
-                                                <i data-lucide="camera" class="w-4 h-4"></i>
-                                                <span>Foto</span>
-                                                <input type="file"
-                                                       accept="image/*"
-                                                       multiple
-                                                       @change="handlePhotoUpload($event, idx)"
-                                                       class="hidden">
-                                            </label>
-                                        </template>
-                                    </div>
-                                </td>
-
-                                <!-- Mobil -->
-                                <td class="py-2 px-2">
-                                    <input type="number"
-                                           x-model.number="row.mobil"
-                                           @input="saveState()"
-                                           min="0" step="1"
-                                           class="w-full bg-slate-950/90 border border-slate-700 focus:border-emerald-500 rounded-lg px-1.5 py-1.5 text-center font-mono text-xs sm:text-sm font-semibold text-white focus:outline-none">
-                                </td>
-
-                                <!-- Rit (Mendukung Koma/Desimal) -->
-                                <td class="py-2 px-2">
-                                    <input type="text"
-                                           inputmode="decimal"
-                                           :value="formatDecimalInput(row.rit)"
-                                           @input="updateDecimalField(row, 'rit', $event.target.value)"
-                                           @blur="$event.target.value = formatDecimalInput(row.rit)"
-                                           placeholder="0"
-                                           title="Ritase (bisa koma, contoh: 2,5)"
-                                           class="w-full bg-slate-950/90 border border-slate-700 focus:border-emerald-500 rounded-lg px-1.5 py-1.5 text-center font-mono text-xs sm:text-sm font-semibold text-white focus:outline-none">
-                                </td>
-
-                                <!-- Index (Mendukung Koma/Desimal) -->
-                                <td class="py-2 px-2">
-                                    <input type="text"
-                                           inputmode="decimal"
-                                           :value="formatDecimalInput(row.index)"
-                                           @input="updateDecimalField(row, 'index', $event.target.value)"
-                                           @blur="$event.target.value = formatDecimalInput(row.index)"
-                                           placeholder="0"
-                                           title="Index / m³ (bisa koma, contoh: 7,5)"
-                                           class="w-full bg-slate-950/90 border border-slate-700 focus:border-amber-500 rounded-lg px-1.5 py-1.5 text-center font-mono text-xs sm:text-sm font-semibold text-amber-300 focus:outline-none">
-                                </td>
-
-                                <!-- Margin / Index -->
-                                <td class="py-2 px-2.5">
-                                    <input type="number"
-                                           x-model.number="row.marginPerIndex"
-                                           @input="saveState()"
-                                           step="500"
-                                           class="w-full bg-slate-950/90 border border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-1.5 text-right font-mono text-xs sm:text-sm font-semibold text-slate-100 focus:outline-none">
-                                </td>
-
-                                <!-- Margin / Rit -->
-                                <td class="py-2 px-2.5 text-right font-mono text-xs sm:text-sm text-slate-300 bg-slate-950/30">
-                                    <span x-text="formatNumber(calcMarginPerRit(row))"></span>
-                                </td>
-
-                                <!-- Total Margin -->
-                                <td class="py-2 px-3 text-right font-mono font-bold text-xs sm:text-sm text-emerald-400">
-                                    <span x-text="formatRupiah(calcRowTotal(row))"></span>
-                                </td>
-
-                                <!-- Aksi -->
-                                <td class="py-2 px-2 text-center">
-                                    <div class="flex items-center justify-center gap-0.5">
-                                        <button @click="duplicateRow(idx)"
-                                                title="Duplikat baris"
-                                                class="p-1.5 rounded-lg text-slate-400 hover:text-sky-400 hover:bg-slate-800 transition">
-                                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                                        </button>
-                                        <button @click="removeRow(idx)"
-                                                title="Hapus baris"
-                                                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition">
-                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        </template>
-
-                        <tr x-show="rows.length === 0">
-                            <td colspan="11" class="py-6 text-center text-slate-500 text-xs">
-                                Belum ada baris armada.
-                                <button @click="addRow()" class="font-semibold text-emerald-400 hover:underline ml-1">
-                                    + Tambah Baris
-                                </button>
-                            </td>
-                        </tr>
-                    </tbody>
-
-                    <tfoot class="bg-slate-950 border-t border-slate-700 font-mono text-xs sm:text-sm">
-                        <tr>
-                            <td colspan="4" class="py-2.5 px-3 font-sans font-bold text-slate-300 uppercase">Total</td>
-                            <td class="py-2.5 px-2 text-center font-bold text-white" x-text="formatNumber(totals.totalMobil)"></td>
-                            <td class="py-2.5 px-2 text-center font-bold text-white" x-text="formatNumber(totals.totalRitase)"></td>
-                            <td class="py-2.5 px-2 text-center font-bold text-amber-400" x-text="formatNumber(totals.totalVolume)"></td>
-                            <td class="py-2.5 px-2.5 text-right text-slate-500">-</td>
-                            <td class="py-2.5 px-2.5 text-right font-semibold text-slate-300" x-text="formatNumber(totals.sumMarginPerRit)"></td>
-                            <td class="py-2.5 px-3 text-right font-bold text-sm sm:text-base text-emerald-400" x-text="formatRupiah(totals.grandTotalMargin)"></td>
-                            <td></td>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
-        </section>
-
-        <!-- Master Harga Material (Ditempatkan di Bawah Tabel Operasional agar Tidak Mengganggu Lebar Tabel) -->
-        <section class="w-full bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-            <div class="px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between bg-slate-900/60">
-                <h2 class="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
-                    <i data-lucide="layers" class="w-3.5 h-3.5 text-amber-400"></i>
-                    <span>Master Harga Material</span>
-                </h2>
-                <button @click="addMaterial()"
-                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition">
-                    <i data-lucide="plus" class="w-3 h-3"></i>
-                    <span>Material</span>
-                </button>
-            </div>
-
-            <div class="p-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div class="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <template x-for="(mat, mIdx) in materials" :key="mat.id">
-                    <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-3 space-y-2.5">
+                    <div class="bg-slate-950/90 border border-slate-800 hover:border-slate-700 rounded-xl p-4 space-y-3 transition">
                         <div class="flex items-center justify-between gap-2">
                             <input type="text"
                                    x-model="mat.name"
                                    @input="saveState()"
                                    placeholder="Nama Material..."
-                                   class="font-bold text-xs sm:text-sm text-white bg-transparent border-b border-slate-700 focus:border-amber-400 focus:outline-none px-1 py-0.5 flex-1">
+                                   class="font-bold text-sm sm:text-base text-white bg-transparent border-b border-slate-700 focus:border-amber-400 focus:outline-none px-1 py-1 flex-1">
 
-                            <div class="flex items-center gap-1">
+                            <div class="flex items-center gap-1.5">
                                 <select x-model="mat.basis"
                                         @change="saveState()"
-                                        class="bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-[11px] text-slate-300 focus:outline-none">
-                                    <option value="rit">/ Rit</option>
-                                    <option value="index">/ Index</option>
+                                        class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-medium text-slate-300 focus:outline-none">
+                                    <option value="rit">Per Rit</option>
+                                    <option value="index">Per Index</option>
                                 </select>
                                 <button x-show="materials.length > 1"
                                         @click="removeMaterial(mIdx)"
-                                        class="p-0.5 text-slate-500 hover:text-rose-400">
-                                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                        class="p-1 text-slate-500 hover:text-rose-400">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
                                 </button>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-2">
+                        <div class="grid grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-[10px] text-slate-400 mb-0.5">Ambil</label>
+                                <label class="block text-xs text-slate-400 mb-1">Harga Ambil</label>
                                 <input type="number"
                                        x-model.number="mat.hargaAmbil"
                                        @input="saveState()"
                                        step="1000"
-                                       class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-right font-mono text-xs font-semibold text-slate-200 focus:outline-none">
+                                       class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-lg px-3 py-2 text-right font-mono text-xs sm:text-sm font-semibold text-slate-100 focus:outline-none">
                             </div>
                             <div>
-                                <label class="block text-[10px] text-slate-400 mb-0.5">Jual</label>
+                                <label class="block text-xs text-slate-400 mb-1">Harga Jual</label>
                                 <input type="number"
                                        x-model.number="mat.hargaJual"
                                        @input="saveState()"
                                        step="1000"
-                                       class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-right font-mono text-xs font-semibold text-slate-200 focus:outline-none">
+                                       class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-lg px-3 py-2 text-right font-mono text-xs sm:text-sm font-semibold text-slate-100 focus:outline-none">
                             </div>
                         </div>
 
-                        <div class="pt-1.5 border-t border-slate-800/80 space-y-1.5">
-                            <div class="flex items-center justify-between text-[11px]">
-                                <span class="text-slate-400">Selisih:</span>
+                        <div class="pt-2.5 border-t border-slate-800/80 space-y-2.5">
+                            <div class="flex items-center justify-between text-xs sm:text-sm">
+                                <span class="text-slate-400">Selisih Margin:</span>
                                 <span class="font-mono font-bold"
                                       :class="calcMaterialDiff(mat) >= 0 ? 'text-emerald-400' : 'text-rose-400'"
-                                      x-text="formatRupiah(calcMaterialDiff(mat)) + (mat.basis === 'rit' ? '/rit' : '/idx')">
+                                      x-text="formatRupiah(calcMaterialDiff(mat)) + (mat.basis === 'rit' ? ' / rit' : ' / idx')">
                                 </span>
                             </div>
 
-                            <div class="grid grid-cols-2 gap-1.5">
+                            <div class="grid grid-cols-2 gap-2">
                                 <button @click="applyMaterialToMatchingRows(mat)"
-                                        class="px-2 py-1 rounded text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                                        class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
                                     Update Terkait
                                 </button>
                                 <button @click="applyMaterialToAllRows(mat)"
-                                        class="px-2 py-1 rounded text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition">
+                                        class="px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition">
                                     Terapkan Semua
                                 </button>
                             </div>
@@ -1120,42 +1440,51 @@
             </div>
         </section>
 
-        <!-- Daftar Data Tersimpan Per Hari -->
-        <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
-            <div class="px-3.5 py-2.5 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 bg-slate-900/70">
-                <div class="flex items-center gap-2">
-                    <i data-lucide="database" class="w-4 h-4 text-emerald-400"></i>
-                    <h2 class="text-xs sm:text-sm font-bold text-white">Riwayat Data Tersimpan Per Hari</h2>
-                    <span class="px-2 py-0.5 text-[10px] font-mono font-semibold rounded-full bg-slate-800 text-emerald-400 border border-slate-700"
-                          x-text="dailyRecords.length + ' Hari'"></span>
+        <!-- ========================================================= -->
+        <!-- MENU 4: RIWAYAT DATA TERSIMPAN PER HARI (Menu Terpisah)   -->
+        <!-- ========================================================= -->
+        <section x-show="activeTab === 'riwayat'" class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg" style="display: none;">
+            <div class="px-4 sm:px-5 py-4 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-900/70">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-400">
+                        <i data-lucide="database" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-sm sm:text-base font-bold text-white">Riwayat Data Tersimpan Per Hari</h2>
+                            <span class="px-2.5 py-0.5 text-xs font-mono font-semibold rounded-full bg-slate-800 text-sky-400 border border-slate-700"
+                                  x-text="dailyRecords.length + ' Hari'"></span>
+                        </div>
+                        <p class="text-xs text-slate-400">Arsip harian, filter bulan, cetak ulang laporan, serta backup &amp; restore data</p>
+                    </div>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-1.5">
+                <div class="flex flex-wrap items-center gap-2">
                     <input type="month"
                            x-model="historyMonthFilter"
-                           class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-mono text-slate-200 focus:outline-none">
+                           class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-200 focus:outline-none">
                     <button x-show="historyMonthFilter"
                             @click="historyMonthFilter = ''"
-                            class="px-2 py-1 rounded-lg text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+                            class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
                         Semua
                     </button>
                     <input type="text"
                            x-model="historySearch"
                            placeholder="Cari catatan / tanggal..."
-                           class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-200 placeholder-slate-500 focus:outline-none">
+                           class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none">
                     <button x-show="filteredDailyRecords.length > 0"
                             @click="exportHistoryCSV()"
-                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700">
-                        <i data-lucide="download" class="w-3 h-3"></i>
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
                         <span>Rekap CSV</span>
                     </button>
                     <button @click="exportBackupJSON()"
-                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700">
-                        <i data-lucide="file-json" class="w-3 h-3"></i>
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700">
+                        <i data-lucide="file-json" class="w-3.5 h-3.5"></i>
                         <span>Backup</span>
                     </button>
-                    <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer">
-                        <i data-lucide="upload" class="w-3 h-3"></i>
+                    <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
                         <span>Restore</span>
                         <input type="file" accept=".json,application/json" @change="importBackupJSON($event)" class="hidden">
                     </label>
@@ -1165,56 +1494,56 @@
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-slate-950/70 border-b border-slate-800 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                            <th class="py-2 px-3">Tanggal</th>
-                            <th class="py-2 px-2.5">Catatan</th>
-                            <th class="py-2 px-2 text-center">Mobil</th>
-                            <th class="py-2 px-2 text-center">Rit</th>
-                            <th class="py-2 px-2 text-center">Volume</th>
-                            <th class="py-2 px-2.5 text-right text-emerald-400">Total Margin</th>
-                            <th class="py-2 px-2.5 text-right text-emerald-300">Investor</th>
-                            <th class="py-2 px-2.5 text-right text-sky-300">Pekerja 1</th>
-                            <th class="py-2 px-2.5 text-right text-amber-300">Pekerja 2</th>
-                            <th class="py-2 px-3 text-center">Aksi</th>
+                        <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                            <th class="py-3 px-4">Tanggal</th>
+                            <th class="py-3 px-3">Catatan</th>
+                            <th class="py-3 px-2.5 text-center">Mobil</th>
+                            <th class="py-3 px-2.5 text-center">Rit</th>
+                            <th class="py-3 px-2.5 text-center">Volume</th>
+                            <th class="py-3 px-3 text-right text-emerald-400">Total Margin</th>
+                            <th class="py-3 px-3 text-right text-emerald-300">Investor</th>
+                            <th class="py-3 px-3 text-right text-sky-300">Pekerja 1</th>
+                            <th class="py-3 px-3 text-right text-amber-300">Pekerja 2</th>
+                            <th class="py-3 px-4 text-center">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-800/80 text-xs">
+                    <tbody class="divide-y divide-slate-800/80 text-xs sm:text-sm">
                         <template x-for="rec in filteredDailyRecords" :key="rec.date">
                             <tr class="odd:bg-slate-900 even:bg-slate-850/60 hover:bg-slate-800/70 transition-colors"
                                 :class="rec.date === activeDate ? 'ring-1 ring-inset ring-emerald-500/40 bg-emerald-950/15' : ''">
-                                <td class="py-2 px-3 whitespace-nowrap">
+                                <td class="py-3 px-4 whitespace-nowrap">
                                     <span class="font-mono font-bold text-white" x-text="formatFullDateID(rec.date)"></span>
                                     <span x-show="rec.date === activeDate"
-                                          class="ml-1 px-1.5 py-0.2 text-[9px] font-semibold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                          class="ml-1.5 px-2 py-0.5 text-[10px] font-semibold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                                         Aktif
                                     </span>
                                 </td>
-                                <td class="py-2 px-2.5 max-w-[180px] truncate text-slate-300" x-text="rec.dailyNote || '-'"></td>
-                                <td class="py-2 px-2 text-center font-mono text-slate-200" x-text="formatNumber(rec.totals?.totalMobil || 0)"></td>
-                                <td class="py-2 px-2 text-center font-mono text-slate-200" x-text="formatNumber(rec.totals?.totalRitase || 0)"></td>
-                                <td class="py-2 px-2 text-center font-mono text-amber-400" x-text="formatNumber(rec.totals?.totalVolume || 0) + ' m³'"></td>
-                                <td class="py-2 px-2.5 text-right font-mono font-bold text-emerald-400 whitespace-nowrap" x-text="formatRupiah(rec.totals?.grandTotalMargin || 0)"></td>
-                                <td class="py-2 px-2.5 text-right font-mono text-slate-200 whitespace-nowrap" x-text="formatRupiah(rec.profitSplit?.investorDaily || 0)"></td>
-                                <td class="py-2 px-2.5 text-right font-mono text-slate-200 whitespace-nowrap" x-text="formatRupiah(rec.profitSplit?.pekerja1Daily || 0)"></td>
-                                <td class="py-2 px-2.5 text-right font-mono text-slate-200 whitespace-nowrap" x-text="formatRupiah(rec.profitSplit?.pekerja2Daily || 0)"></td>
-                                <td class="py-2 px-3 text-center whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-1">
+                                <td class="py-3 px-3 max-w-[200px] truncate text-slate-300" x-text="rec.dailyNote || '-'"></td>
+                                <td class="py-3 px-2.5 text-center font-mono text-slate-200" x-text="formatNumber(rec.totals?.totalMobil || 0)"></td>
+                                <td class="py-3 px-2.5 text-center font-mono text-slate-200" x-text="formatNumber(rec.totals?.totalRitase || 0)"></td>
+                                <td class="py-3 px-2.5 text-center font-mono text-amber-400" x-text="formatNumber(rec.totals?.totalVolume || 0) + ' m³'"></td>
+                                <td class="py-3 px-3 text-right font-mono font-bold text-emerald-400 whitespace-nowrap" x-text="formatRupiah(rec.totals?.grandTotalMargin || 0)"></td>
+                                <td class="py-3 px-3 text-right font-mono text-slate-200 whitespace-nowrap" x-text="formatRupiah(rec.profitSplit?.investorDaily || 0)"></td>
+                                <td class="py-3 px-3 text-right font-mono text-slate-200 whitespace-nowrap" x-text="formatRupiah(rec.profitSplit?.pekerja1Daily || 0)"></td>
+                                <td class="py-3 px-3 text-right font-mono text-slate-200 whitespace-nowrap" x-text="formatRupiah(rec.profitSplit?.pekerja2Daily || 0)"></td>
+                                <td class="py-3 px-4 text-center whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1.5">
                                         <button @click="openDetailModal(rec)"
-                                                class="px-2 py-1 rounded text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+                                                class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
                                             Detail
                                         </button>
                                         <button @click="printSavedRecord(rec)"
                                                 title="Cetak laporan tanggal ini"
-                                                class="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
-                                            <i data-lucide="printer" class="w-3 h-3"></i>
+                                                class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+                                            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                                         </button>
                                         <button @click="loadRecordToEditor(rec)"
-                                                class="px-2 py-1 rounded text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30">
+                                                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30">
                                             Buka
                                         </button>
                                         <button @click="askDeleteDailyRecord(rec.date)"
-                                                class="p-1 rounded text-slate-400 hover:text-rose-400 hover:bg-slate-800">
-                                            <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                         </button>
                                     </div>
                                 </td>
@@ -1222,24 +1551,24 @@
                         </template>
 
                         <tr x-show="filteredDailyRecords.length === 0">
-                            <td colspan="10" class="py-6 text-center text-slate-500 text-xs">
+                            <td colspan="10" class="py-8 text-center text-slate-500 text-xs sm:text-sm">
                                 <span x-text="cloudStatus === 'connecting' ? 'Memuat data...' : 'Belum ada data harian tersimpan.'"></span>
                             </td>
                         </tr>
                     </tbody>
 
-                    <tfoot x-show="filteredDailyRecords.length > 0" class="bg-slate-950 border-t border-slate-700 font-mono text-xs">
+                    <tfoot x-show="filteredDailyRecords.length > 0" class="bg-slate-950 border-t border-slate-700 font-mono text-xs sm:text-sm">
                         <tr>
-                            <td colspan="2" class="py-2 px-3 font-sans font-bold text-slate-300 uppercase">
+                            <td colspan="2" class="py-3 px-4 font-sans font-bold text-slate-300 uppercase">
                                 Total (<span x-text="filteredDailyRecords.length"></span> Hari)
                             </td>
-                            <td class="py-2 px-2 text-center font-bold text-white" x-text="formatNumber(historyTotals.mobil)"></td>
-                            <td class="py-2 px-2 text-center font-bold text-white" x-text="formatNumber(historyTotals.ritase)"></td>
-                            <td class="py-2 px-2 text-center font-bold text-amber-400" x-text="formatNumber(historyTotals.volume) + ' m³'"></td>
-                            <td class="py-2 px-2.5 text-right font-bold text-emerald-400 whitespace-nowrap" x-text="formatRupiah(historyTotals.margin)"></td>
-                            <td class="py-2 px-2.5 text-right font-bold text-emerald-300 whitespace-nowrap" x-text="formatRupiah(historyTotals.investor)"></td>
-                            <td class="py-2 px-2.5 text-right font-bold text-sky-300 whitespace-nowrap" x-text="formatRupiah(historyTotals.pekerja1)"></td>
-                            <td class="py-2 px-2.5 text-right font-bold text-amber-300 whitespace-nowrap" x-text="formatRupiah(historyTotals.pekerja2)"></td>
+                            <td class="py-3 px-2.5 text-center font-bold text-white" x-text="formatNumber(historyTotals.mobil)"></td>
+                            <td class="py-3 px-2.5 text-center font-bold text-white" x-text="formatNumber(historyTotals.ritase)"></td>
+                            <td class="py-3 px-2.5 text-center font-bold text-amber-400" x-text="formatNumber(historyTotals.volume) + ' m³'"></td>
+                            <td class="py-3 px-3 text-right font-bold text-emerald-400 whitespace-nowrap" x-text="formatRupiah(historyTotals.margin)"></td>
+                            <td class="py-3 px-3 text-right font-bold text-emerald-300 whitespace-nowrap" x-text="formatRupiah(historyTotals.investor)"></td>
+                            <td class="py-3 px-3 text-right font-bold text-sky-300 whitespace-nowrap" x-text="formatRupiah(historyTotals.pekerja1)"></td>
+                            <td class="py-3 px-3 text-right font-bold text-amber-300 whitespace-nowrap" x-text="formatRupiah(historyTotals.pekerja2)"></td>
                             <td></td>
                         </tr>
                     </tfoot>
@@ -1449,6 +1778,7 @@
     <script>
         function logisticsApp() {
             return {
+                activeTab: 'dashboard',
                 cloudStatus: 'connecting',
                 cloudUserId: '',
                 cloudProjectId: 'delivery-material-project',
@@ -1456,6 +1786,7 @@
                 workspaceSyncTimer: null,
                 isApplyingRemoteWorkspace: false,
                 activeDate: '',
+                calendarMonth: '',
                 dailyNote: '',
                 workingDays: 25,
                 splitLabels: {
@@ -1504,6 +1835,14 @@
                     title: '',
                     message: '',
                     onConfirm: null
+                },
+
+                switchTab(tabName) {
+                    this.activeTab = tabName;
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    this.$nextTick(() => {
+                        if (window.lucide) lucide.createIcons();
+                    });
                 },
 
                 getTodayLocalISO() {
@@ -1582,6 +1921,7 @@
 
                 initApp() {
                     this.activeDate = this.getTodayLocalISO();
+                    this.calendarMonth = this.activeDate.slice(0, 7);
                     this.loadDefaults(false);
 
                     const startFirebase = () => {
@@ -1611,7 +1951,10 @@
                                 if (!remoteData || !Array.isArray(remoteData.rows)) return;
                                 if (this.batchPhotoModal.show) return;
                                 this.isApplyingRemoteWorkspace = true;
-                                if (remoteData.activeDate) this.activeDate = remoteData.activeDate;
+                                if (remoteData.activeDate) {
+                                    this.activeDate = remoteData.activeDate;
+                                    this.calendarMonth = remoteData.activeDate.slice(0, 7);
+                                }
                                 this.dailyNote = remoteData.dailyNote || '';
                                 this.workingDays = remoteData.workingDays || 25;
                                 if (remoteData.splitLabels) this.splitLabels = remoteData.splitLabels;
@@ -2050,15 +2393,70 @@
                 },
 
                 onActiveDateChange() {
+                    if (this.activeDate) {
+                        this.calendarMonth = this.activeDate.slice(0, 7);
+                    }
                     const found = this.dailyRecords.find(r => r.date === this.activeDate);
                     if (found) {
                         this.loadRecordToEditor(found, false);
-                        this.showToast(`Memuat data ${this.formatFullDateID(this.activeDate)}`);
+                        this.showToast(`Melanjutkan data ${this.formatFullDateID(this.activeDate)}`);
                     } else {
-                        this.dailyNote = '';
+                        this.resetFormForNewDate();
                         this.saveState();
-                        this.showToast(`Tanggal ${this.formatFullDateID(this.activeDate)} belum tersimpan`, 'info');
+                        this.showToast(`Form baru disiapkan untuk ${this.formatFullDateID(this.activeDate)}`, 'info');
                     }
+                },
+
+                resetFormForNewDate() {
+                    const def = this.getDefaultData();
+                    this.dailyNote = '';
+                    this.rows = def.rows.map((r, i) => this.normalizeRow({
+                        ...r,
+                        id: Date.now() + i + Math.random()
+                    }, i));
+                },
+
+                selectCalendarDate(isoDate) {
+                    if (!isoDate) return;
+                    const todayStr = this.getTodayLocalISO();
+                    const isSaved = this.dailyRecords.some(r => r.date === isoDate);
+                    if (isoDate !== todayStr && !isSaved) {
+                        this.showToast('Hanya tanggal hari ini atau tanggal yang sudah terisi yang dapat dibuka', 'info');
+                        return;
+                    }
+                    this.activeDate = isoDate;
+                    this.onActiveDateChange();
+                },
+
+                get calendarDaysList() {
+                    const ym = this.calendarMonth || (this.activeDate ? this.activeDate.slice(0, 7) : this.getTodayLocalISO().slice(0, 7));
+                    const parts = ym.split('-');
+                    const year = parseInt(parts[0], 10);
+                    const month = parseInt(parts[1], 10);
+                    if (!year || !month) return [];
+
+                    const todayStr = this.getTodayLocalISO();
+                    const daysInMonth = new Date(year, month, 0).getDate();
+                    const savedSet = new Set(this.dailyRecords.map(r => r.date));
+                    const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+                    const list = [];
+
+                    for (let d = 1; d <= daysInMonth; d++) {
+                        const dayStr = String(d).padStart(2, '0');
+                        const iso = `${ym}-${dayStr}`;
+                        const dt = new Date(year, month - 1, d);
+                        const hasData = savedSet.has(iso);
+                        const isToday = iso === todayStr;
+                        list.push({
+                            iso,
+                            dayNum: d,
+                            dayShort: dayNames[dt.getDay()],
+                            hasData,
+                            isDisabled: !isToday && !hasData,
+                            fullLabel: this.formatFullDateID(iso)
+                        });
+                    }
+                    return list;
                 },
 
                 shiftActiveDate(daysOffset) {
@@ -2090,7 +2488,7 @@
                     }
                     this.saveState();
                     if (notify) {
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                        this.switchTab('operasional');
                         this.showToast(`Data ${this.formatFullDateID(rec.date)} dibuka`);
                     }
                 },
@@ -2150,6 +2548,16 @@
                         acc.pekerja2 += Number(rec.profitSplit?.pekerja2Daily) || 0;
                         return acc;
                     }, { mobil: 0, ritase: 0, volume: 0, margin: 0, investor: 0, pekerja1: 0, pekerja2: 0 });
+                },
+
+                get allRecordsTotals() {
+                    return this.dailyRecords.reduce((acc, rec) => {
+                        acc.mobil += Number(rec.totals?.totalMobil) || 0;
+                        acc.ritase += this.parseDecimal(rec.totals?.totalRitase);
+                        acc.volume += this.parseDecimal(rec.totals?.totalVolume);
+                        acc.margin += Number(rec.totals?.grandTotalMargin) || 0;
+                        return acc;
+                    }, { mobil: 0, ritase: 0, volume: 0, margin: 0 });
                 },
 
                 getMaterialNameFromList(matList, matId) {
