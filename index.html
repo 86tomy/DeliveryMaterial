@@ -425,7 +425,7 @@
                                         <td class="py-2 px-2 text-center font-mono" x-text="r.mobil"></td>
                                         <td class="py-2 px-2 text-center font-mono" x-text="formatNumber(r.rit)"></td>
                                         <td class="py-2 px-2 text-center font-mono text-amber-300" x-text="formatNumber(r.index)"></td>
-                                        <td class="py-2 px-2.5 text-right font-mono" x-text="formatNumber(r.marginPerIndex)"></td>
+                                        <td class="py-2 px-2.5 text-right font-mono" x-text="formatRupiah(r.marginPerIndex)"></td>
                                         <td class="py-2 px-2.5 text-right font-mono font-bold text-emerald-400" x-text="formatRupiah(calcRowTotal(r))"></td>
                                     </tr>
                                 </template>
@@ -1281,16 +1281,18 @@
 
                                     <!-- Margin / Index -->
                                     <td class="py-2 px-2.5">
-                                        <input type="number"
-                                               x-model.number="row.marginPerIndex"
-                                               @input="saveState()"
-                                               step="500"
+                                        <input type="text"
+                                               inputmode="numeric"
+                                               :value="formatRupiahInput(row.marginPerIndex)"
+                                               @input="updateRupiahField(row, 'marginPerIndex', $event)"
+                                               @focus="$event.target.select()"
+                                               placeholder="Rp 0"
                                                class="w-full bg-slate-950/90 border border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-1.5 text-right font-mono text-xs sm:text-sm font-semibold text-slate-100 focus:outline-none">
                                     </td>
 
                                     <!-- Margin / Rit -->
                                     <td class="py-2 px-2.5 text-right font-mono text-xs sm:text-sm text-slate-300 bg-slate-950/30">
-                                        <span x-text="formatNumber(calcMarginPerRit(row))"></span>
+                                        <span x-text="formatRupiah(calcMarginPerRit(row))"></span>
                                     </td>
 
                                     <!-- Total Margin -->
@@ -1333,7 +1335,7 @@
                                 <td class="py-2.5 px-2 text-center font-bold text-white" x-text="formatNumber(totals.totalRitase)"></td>
                                 <td class="py-2.5 px-2 text-center font-bold text-amber-400" x-text="formatNumber(totals.totalVolume)"></td>
                                 <td class="py-2.5 px-2.5 text-right text-slate-500">-</td>
-                                <td class="py-2.5 px-2.5 text-right font-semibold text-slate-300" x-text="formatNumber(totals.sumMarginPerRit)"></td>
+                                <td class="py-2.5 px-2.5 text-right font-semibold text-slate-300" x-text="formatRupiah(totals.sumMarginPerRit)"></td>
                                 <td class="py-2.5 px-3 text-right font-bold text-sm sm:text-base text-emerald-400" x-text="formatRupiah(totals.grandTotalMargin)"></td>
                                 <td></td>
                             </tr>
@@ -1399,18 +1401,22 @@
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs text-slate-400 mb-1">Harga Ambil</label>
-                                <input type="number"
-                                       x-model.number="mat.hargaAmbil"
-                                       @input="saveState()"
-                                       step="1000"
+                                <input type="text"
+                                       inputmode="numeric"
+                                       :value="formatRupiahInput(mat.hargaAmbil)"
+                                       @input="updateRupiahField(mat, 'hargaAmbil', $event)"
+                                       @focus="$event.target.select()"
+                                       placeholder="Rp 0"
                                        class="w-full bg-slate-900 border border-slate-700 focus:border-sky-500 rounded-lg px-3 py-2 text-right font-mono text-xs sm:text-sm font-semibold text-slate-100 focus:outline-none">
                             </div>
                             <div>
                                 <label class="block text-xs text-slate-400 mb-1">Harga Jual</label>
-                                <input type="number"
-                                       x-model.number="mat.hargaJual"
-                                       @input="saveState()"
-                                       step="1000"
+                                <input type="text"
+                                       inputmode="numeric"
+                                       :value="formatRupiahInput(mat.hargaJual)"
+                                       @input="updateRupiahField(mat, 'hargaJual', $event)"
+                                       @focus="$event.target.select()"
+                                       placeholder="Rp 0"
                                        class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-lg px-3 py-2 text-right font-mono text-xs sm:text-sm font-semibold text-slate-100 focus:outline-none">
                             </div>
                         </div>
@@ -2586,6 +2592,26 @@
                     const validStr = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : cleaned;
                     const num = parseFloat(validStr);
                     row[fieldName] = Number.isFinite(num) ? num : 0;
+                    this.saveState();
+                },
+
+                formatRupiahInput(val) {
+                    const num = Math.round(Number(val) || 0);
+                    if (num === 0) return 'Rp 0';
+                    const isNeg = num < 0;
+                    const formatted = new Intl.NumberFormat('id-ID', {
+                        maximumFractionDigits: 0
+                    }).format(Math.abs(num));
+                    return (isNeg ? '-Rp ' : 'Rp ') + formatted;
+                },
+
+                updateRupiahField(targetObj, fieldName, event) {
+                    const raw = String(event.target.value || '');
+                    const isNeg = raw.trim().startsWith('-');
+                    const digitsOnly = raw.replace(/\D/g, '');
+                    const numericVal = digitsOnly ? parseInt(digitsOnly, 10) * (isNeg ? -1 : 1) : 0;
+                    targetObj[fieldName] = numericVal;
+                    event.target.value = this.formatRupiahInput(numericVal);
                     this.saveState();
                 },
 
