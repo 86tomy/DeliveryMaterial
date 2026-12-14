@@ -1,0 +1,2234 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Operasional Angkutan Material</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar for dark mode */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        /* Remove number input spinners for cleaner tabular look */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* Color scheme for date input in dark mode */
+        input[type="date"]::-webkit-calendar-picker-indicator,
+        input[type="month"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.8);
+            cursor: pointer;
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-card {
+                border: 1px solid #cbd5e1 !important;
+                background: #f8fafc !important;
+                color: black !important;
+            }
+            .print-table th, .print-table td {
+                border: 1px solid #cbd5e1 !important;
+                color: black !important;
+                background: white !important;
+            }
+            .print-text-dark {
+                color: black !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200 font-sans antialiased min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200"
+      x-data="logisticsApp()"
+      x-init="initApp()">
+
+    <!-- Toast Notification -->
+    <div x-show="toast.show"
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 translate-y-2"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100 translate-y-0"
+         x-transition:leave-end="opacity-0 translate-y-2"
+         class="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl border backdrop-blur-md no-print"
+         :class="toast.type === 'success' ? 'bg-emerald-950/90 border-emerald-700/60 text-emerald-200' : 'bg-amber-950/90 border-amber-700/60 text-amber-200'"
+         style="display: none;">
+        <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400" x-show="toast.type === 'success'"></i>
+        <i data-lucide="info" class="w-5 h-5 text-amber-400" x-show="toast.type !== 'success'"></i>
+        <span class="text-sm font-medium" x-text="toast.message"></span>
+    </div>
+
+    <!-- Confirm Modal (Replaces window.confirm) -->
+    <div x-show="confirmModal.show"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm no-print"
+         style="display: none;">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl"
+             @click.away="confirmModal.show = false">
+            <div class="flex items-center gap-3 text-amber-400 mb-3">
+                <div class="p-2 bg-amber-500/10 rounded-lg border border-amber-500/20">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-lg font-bold text-white" x-text="confirmModal.title">Konfirmasi</h3>
+            </div>
+            <p class="text-sm text-slate-300 mb-6 leading-relaxed" x-text="confirmModal.message"></p>
+            <div class="flex justify-end gap-3">
+                <button @click="confirmModal.show = false"
+                        class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                    Batal
+                </button>
+                <button @click="executeConfirm()"
+                        class="px-4 py-2 rounded-lg text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+                    Ya, Lanjutkan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detail Modal untuk Melihat Rincian Data Harian Tersimpan Kapan Saja -->
+    <div x-show="detailModal.show"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm no-print"
+         style="display: none;">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
+             @click.away="detailModal.show = false">
+            <div class="p-5 border-b border-slate-800 flex items-center justify-between gap-3 bg-slate-900/90">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono text-xs font-bold"
+                              x-text="detailModal.record ? formatFullDateID(detailModal.record.date) : ''"></span>
+                    </div>
+                    <h3 class="text-base sm:text-lg font-bold text-white mt-1"
+                        x-text="detailModal.record?.dailyNote || 'Laporan Operasional Harian'"></h3>
+                </div>
+                <button @click="detailModal.show = false"
+                        class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <template x-if="detailModal.record">
+                <div class="p-5 overflow-y-auto space-y-5">
+                    <!-- Ringkasan Angka Hari Itu -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                            <span class="text-[11px] text-slate-400 block">Total Mobil / Rit</span>
+                            <span class="font-mono font-bold text-sm text-white"
+                                  x-text="formatNumber(detailModal.record?.totals?.totalMobil || 0) + ' Mobil / ' + formatNumber(detailModal.record?.totals?.totalRitase || 0) + ' Rit'"></span>
+                        </div>
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                            <span class="text-[11px] text-slate-400 block">Total Volume</span>
+                            <span class="font-mono font-bold text-sm text-amber-400"
+                                  x-text="formatNumber(detailModal.record?.totals?.totalVolume || 0) + ' m³'"></span>
+                        </div>
+                        <div class="bg-emerald-950/40 border border-emerald-800/50 rounded-xl p-3 col-span-2">
+                            <span class="text-[11px] text-emerald-300 block">Total Margin Hari Ini</span>
+                            <span class="font-mono font-bold text-base text-emerald-400"
+                                  x-text="formatRupiah(detailModal.record?.totals?.grandTotalMargin || 0)"></span>
+                        </div>
+                    </div>
+
+                    <!-- Rincian Bagi Hasil Hari Itu -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="bg-slate-950 border border-emerald-500/30 rounded-xl p-3">
+                            <span class="text-[11px] text-emerald-400 font-semibold block"
+                                  x-text="detailModal.record?.splitLabels?.investor || 'Investor (50%)'"></span>
+                            <span class="font-mono font-bold text-sm text-white"
+                                  x-text="formatRupiah(detailModal.record?.profitSplit?.investorDaily || 0)"></span>
+                        </div>
+                        <div class="bg-slate-950 border border-sky-500/30 rounded-xl p-3">
+                            <span class="text-[11px] text-sky-400 font-semibold block"
+                                  x-text="detailModal.record?.splitLabels?.pekerja1 || 'Pekerja 1 (25%)'"></span>
+                            <span class="font-mono font-bold text-sm text-white"
+                                  x-text="formatRupiah(detailModal.record?.profitSplit?.pekerja1Daily || 0)"></span>
+                        </div>
+                        <div class="bg-slate-950 border border-amber-500/30 rounded-xl p-3">
+                            <span class="text-[11px] text-amber-400 font-semibold block"
+                                  x-text="detailModal.record?.splitLabels?.pekerja2 || 'Pekerja 2 (25%)'"></span>
+                            <span class="font-mono font-bold text-sm text-white"
+                                  x-text="formatRupiah(detailModal.record?.profitSplit?.pekerja2Daily || 0)"></span>
+                        </div>
+                    </div>
+
+                    <!-- Tabel Rincian Armada Hari Itu -->
+                    <div class="overflow-x-auto border border-slate-800 rounded-xl">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-950 border-b border-slate-800 text-slate-400 uppercase">
+                                    <th class="py-2.5 px-3 text-center">#</th>
+                                    <th class="py-2.5 px-3">Material & Catatan</th>
+                                    <th class="py-2.5 px-2 text-center">Mobil</th>
+                                    <th class="py-2.5 px-2 text-center">Rit</th>
+                                    <th class="py-2.5 px-2 text-center">Index</th>
+                                    <th class="py-2.5 px-3 text-right">Margin/Index</th>
+                                    <th class="py-2.5 px-3 text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                <template x-for="(r, i) in (detailModal.record?.rows || [])" :key="i">
+                                    <tr class="bg-slate-900/60">
+                                        <td class="py-2 px-3 text-center font-mono text-slate-500" x-text="i + 1"></td>
+                                        <td class="py-2 px-3">
+                                            <span class="font-semibold text-slate-200" x-text="getMaterialNameFromList(detailModal.record?.materials, r.materialId)"></span>
+                                            <span class="text-slate-400 block text-[11px]" x-show="r.note" x-text="r.note"></span>
+                                        </td>
+                                        <td class="py-2 px-2 text-center font-mono" x-text="r.mobil"></td>
+                                        <td class="py-2 px-2 text-center font-mono" x-text="r.rit"></td>
+                                        <td class="py-2 px-2 text-center font-mono text-amber-300" x-text="r.index"></td>
+                                        <td class="py-2 px-3 text-right font-mono" x-text="formatNumber(r.marginPerIndex)"></td>
+                                        <td class="py-2 px-3 text-right font-mono font-bold text-emerald-400" x-text="formatRupiah(calcRowTotal(r))"></td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </template>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-900/90 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs text-slate-500" x-text="detailModal.record?.savedAt ? 'Disimpan pada: ' + formatTimestampID(detailModal.record.savedAt) : ''"></span>
+                <div class="flex items-center gap-2">
+                    <button @click="loadRecordToEditor(detailModal.record); detailModal.show = false;"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                        <span>Buka & Edit di Kalkulator</span>
+                    </button>
+                    <button @click="detailModal.show = false"
+                            class="px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header / Navbar -->
+    <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <i data-lucide="truck" class="w-5 h-5 text-slate-950 stroke-[2.5]"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-white tracking-tight leading-tight">
+                        Kalkulator Operasional Angkutan
+                    </h1>
+                    <div class="flex items-center gap-2 mt-0.5">
+                        <p class="text-xs text-slate-400 hidden sm:block">
+                            Manajemen Ritase, Kubikasi (Index) & Margin Material
+                        </p>
+                        <!-- Cloud Sync Status Badge (Clickable to configure Firebase) -->
+                        <button @click="openFirebaseConfigModal()"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-medium border transition cursor-pointer hover:brightness-110"
+                                :class="cloudStatus === 'connected' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : (cloudStatus === 'connecting' ? 'bg-amber-500/10 text-amber-300 border-amber-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/40')"
+                                :title="cloudStatus === 'connected' ? 'Terhubung ke Cloud Firestore (' + cloudProjectId + ')' : (cloudErrorDetail || 'Klik untuk melihat detail koneksi Firebase')">
+                            <span class="w-1.5 h-1.5 rounded-full"
+                                  :class="cloudStatus === 'connected' ? 'bg-emerald-400 animate-pulse' : (cloudStatus === 'connecting' ? 'bg-amber-400 animate-pulse' : 'bg-rose-400')"></span>
+                            <span x-text="cloudStatus === 'connected' ? 'Cloud Aktif (' + cloudProjectId + ')' : (cloudStatus === 'connecting' ? 'Menghubungkan Cloud...' : 'Mode Offline (Cek Detail)')"></span>
+                            <i data-lucide="settings" class="w-2.5 h-2.5 opacity-80"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2">
+                <button @click="saveDailyRecord()"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20 transition cursor-pointer"
+                        title="Simpan laporan operasional untuk tanggal aktif ke Cloud Database">
+                    <i data-lucide="cloud-upload" class="w-4 h-4 stroke-[2.5]"></i>
+                    <span class="hidden sm:inline">Simpan Cloud</span>
+                    <span class="sm:hidden">Simpan</span>
+                </button>
+
+                <button @click="exportCSV()"
+                        class="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition"
+                        title="Unduh file CSV untuk dibuka di Excel">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Ekspor CSV / Excel</span>
+                    <span class="md:hidden">CSV</span>
+                </button>
+
+                <button @click="window.print()"
+                        class="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+                        title="Cetak laporan operasional">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Cetak</span>
+                </button>
+
+                <button @click="askReset()"
+                        class="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-rose-950/50 hover:bg-rose-900/70 text-rose-300 border border-rose-800/60 transition"
+                        title="Kembalikan data ke pengaturan awal">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Reset</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Print Header (Only visible when printing) -->
+    <div class="hidden print-only px-6 pt-6 pb-2 border-b border-slate-300">
+        <div class="flex justify-between items-end">
+            <div>
+                <h1 class="text-xl font-bold text-black">LAPORAN OPERASIONAL ANGKUTAN MATERIAL</h1>
+                <p class="text-xs text-slate-600">
+                    Tanggal Operasional: <strong x-text="formatFullDateID(activeDate)"></strong>
+                    <span x-show="dailyNote"> &bull; Ket: <span x-text="dailyNote"></span></span>
+                </p>
+            </div>
+            <div class="text-right text-xs text-slate-600">
+                <p>Tanggal Cetak: <span x-text="new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })"></span></p>
+                <p>Hari Kerja Proyeksi: <span x-text="workingDays"></span> Hari/Bulan</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Bar Tanggal Operasional & Simpan Per Hari -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-lg no-print">
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2">
+                    <div class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+                        <i data-lucide="calendar" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Tanggal Operasional</span>
+                        <span class="text-xs font-medium text-slate-200" x-text="formatFullDateID(activeDate)"></span>
+                    </div>
+                </div>
+
+                <!-- Navigasi Tanggal -->
+                <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl p-1">
+                    <button @click="shiftActiveDate(-1)"
+                            title="Hari Sebelumnya"
+                            class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    <input type="date"
+                           x-model="activeDate"
+                           @change="onActiveDateChange()"
+                           class="bg-transparent text-xs sm:text-sm font-mono font-bold text-white px-2 py-1 focus:outline-none">
+                    <button @click="shiftActiveDate(1)"
+                            title="Hari Berikutnya"
+                            class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <button @click="goToToday()"
+                        class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                    Hari Ini
+                </button>
+
+                <!-- Badge Status Tersimpan -->
+                <span x-show="isCurrentDateSaved"
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    <i data-lucide="check-circle" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span>Tersimpan di Daftar</span>
+                </span>
+                <span x-show="!isCurrentDateSaved"
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                    <i data-lucide="clock" class="w-3.5 h-3.5 text-amber-400"></i>
+                    <span>Belum Disimpan</span>
+                </span>
+            </div>
+
+            <!-- Keterangan Harian & Tombol Simpan -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 lg:max-w-lg">
+                <input type="text"
+                       x-model="dailyNote"
+                       @input="saveState()"
+                       placeholder="Catatan / Lokasi Proyek hari ini (opsional)..."
+                       class="flex-1 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-200 placeholder-slate-500 focus:outline-none transition">
+                <button @click="saveDailyRecord()"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20 transition shrink-0 cursor-pointer">
+                    <i data-lucide="bookmark-check" class="w-4 h-4 stroke-[2.5]"></i>
+                    <span x-text="isCurrentDateSaved ? 'Perbarui Data Tanggal Ini' : 'Simpan Data Tanggal Ini'"></span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Summary Cards Grid -->
+        <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+            <!-- Card 1: Total Unit Mobil -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 print-card">
+                <div class="flex items-center justify-between text-slate-400 mb-1.5">
+                    <span class="text-xs font-medium uppercase tracking-wider">Total Unit Mobil</span>
+                    <i data-lucide="truck" class="w-4 h-4 text-sky-400 no-print"></i>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span class="text-2xl font-bold font-mono text-white print-text-dark" x-text="formatNumber(totals.totalMobil)">0</span>
+                    <span class="text-xs text-slate-400">Unit</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1" x-text="rows.length + ' baris armada aktif'"></p>
+            </div>
+
+            <!-- Card 2: Total Ritase -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 print-card">
+                <div class="flex items-center justify-between text-slate-400 mb-1.5">
+                    <span class="text-xs font-medium uppercase tracking-wider">Total Ritase</span>
+                    <i data-lucide="repeat" class="w-4 h-4 text-indigo-400 no-print"></i>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span class="text-2xl font-bold font-mono text-white print-text-dark" x-text="formatNumber(totals.totalRitase)">0</span>
+                    <span class="text-xs text-slate-400">Rit</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">Akumulasi Mobil × Rit</p>
+            </div>
+
+            <!-- Card 3: Total Volume / Index -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 print-card">
+                <div class="flex items-center justify-between text-slate-400 mb-1.5">
+                    <span class="text-xs font-medium uppercase tracking-wider">Total Volume</span>
+                    <i data-lucide="box" class="w-4 h-4 text-amber-400 no-print"></i>
+                </div>
+                <div class="flex items-baseline gap-2">
+                    <span class="text-2xl font-bold font-mono text-amber-400 print-text-dark" x-text="formatNumber(totals.totalVolume)">0</span>
+                    <span class="text-xs text-slate-400">Index / m³</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">Akumulasi Ritase × Index</p>
+            </div>
+
+            <!-- Card 4: Grand Total Margin Harian -->
+            <div class="bg-gradient-to-br from-emerald-950/80 to-slate-900 border border-emerald-700/50 rounded-xl p-4 print-card col-span-2 lg:col-span-1">
+                <div class="flex items-center justify-between text-emerald-300 mb-1.5">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Total Margin / Hari</span>
+                    <i data-lucide="wallet" class="w-4 h-4 text-emerald-400 no-print"></i>
+                </div>
+                <div class="text-xl sm:text-2xl font-bold font-mono text-emerald-400 print-text-dark truncate" x-text="formatRupiah(totals.grandTotalMargin)">
+                    Rp 0
+                </div>
+                <p class="text-[11px] text-emerald-300/70 mt-1">
+                    Rata-rata <span class="font-mono" x-text="formatRupiah(totals.avgMarginPerRit)"></span> / rit
+                </p>
+            </div>
+
+            <!-- Card 5: Proyeksi Bulanan -->
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 print-card col-span-2 lg:col-span-1">
+                <div class="flex items-center justify-between text-slate-400 mb-1.5">
+                    <span class="text-xs font-medium uppercase tracking-wider">Proyeksi Bulanan</span>
+                    <div class="flex items-center gap-1 bg-slate-800 px-1.5 py-0.5 rounded text-[11px] text-slate-300 no-print">
+                        <input type="number" x-model.number="workingDays" min="1" max="31" @change="saveState()"
+                               class="w-7 bg-transparent text-center font-mono font-bold text-amber-400 focus:outline-none">
+                        <span>hr</span>
+                    </div>
+                </div>
+                <div class="text-xl sm:text-2xl font-bold font-mono text-white print-text-dark truncate" x-text="formatRupiah(totals.grandTotalMargin * (workingDays || 25))">
+                    Rp 0
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">
+                    Estimasi <span x-text="workingDays || 25"></span> hari kerja efektif
+                </p>
+            </div>
+        </section>
+
+        <!-- Bagian Pembagian Hasil (3 Pihak: Investor 50%, Pekerja 50% -> Pekerja 1 50% & Pekerja 2 50%) -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl print-card">
+            <!-- Header Bagi Hasil -->
+            <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-900/70">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <div class="p-1.5 rounded-lg bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 no-print">
+                            <i data-lucide="pie-chart" class="w-4 h-4"></i>
+                        </div>
+                        <h2 class="text-base font-bold text-white print-text-dark">
+                            Rincian Pembagian Hasil (3 Pihak)
+                        </h2>
+                        <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                            50% : 25% : 25%
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">
+                        Total Margin dibagi <strong class="text-slate-200">50% Investor</strong> & <strong class="text-slate-200">50% Pekerja</strong>, kemudian porsi Pekerja dibagi lagi <strong class="text-slate-200">50% : 50%</strong> (setara 25% & 25% dari total).
+                    </p>
+                </div>
+
+                <!-- Ringkasan Porsi Pekerja Sebelum Dipecah -->
+                <div class="flex items-center gap-3 bg-slate-950/90 border border-slate-800 rounded-xl px-3.5 py-2 text-xs">
+                    <div>
+                        <span class="text-slate-400 block text-[11px]">Pool Porsi Pekerja (50%):</span>
+                        <span class="font-mono font-bold text-sky-400 print-text-dark" x-text="formatRupiah(profitSplit.pekerjaTotalDaily) + ' / hari'"></span>
+                    </div>
+                    <div class="h-7 w-px bg-slate-800"></div>
+                    <div>
+                        <span class="text-slate-400 block text-[11px]">Pool Bulanan (<span x-text="workingDays || 25"></span> hr):</span>
+                        <span class="font-mono font-semibold text-slate-300 print-text-dark" x-text="formatRupiah(profitSplit.pekerjaTotalMonthly)"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-5 space-y-5">
+                <!-- Visualisasi Bar Proporsi 100% -> 50% | 25% | 25% -->
+                <div class="space-y-2 no-print">
+                    <div class="flex justify-between text-[11px] font-mono text-slate-400">
+                        <span>Total Margin: 100% (<span class="text-emerald-400 font-semibold" x-text="formatRupiah(totals.grandTotalMargin)"></span>/hari)</span>
+                        <span>Akumulasi: 50% + 25% + 25% = 100%</span>
+                    </div>
+                    <div class="w-full h-3.5 rounded-full bg-slate-950 overflow-hidden flex border border-slate-800 p-0.5 gap-0.5">
+                        <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-l-full transition-all duration-300" style="width: 50%" title="Investor: 50%"></div>
+                        <div class="h-full bg-gradient-to-r from-sky-500 to-blue-400 transition-all duration-300" style="width: 25%" title="Pekerja 1: 25% (50% dari Pekerja)"></div>
+                        <div class="h-full bg-gradient-to-r from-amber-500 to-orange-400 rounded-r-full transition-all duration-300" style="width: 25%" title="Pekerja 2: 25% (50% dari Pekerja)"></div>
+                    </div>
+                </div>
+
+                <!-- Grid 3 Kartu Penerima Bagi Hasil -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Pihak 1: Investor (50%) -->
+                    <div class="bg-slate-950/90 border border-emerald-500/30 rounded-xl p-4 flex flex-col justify-between space-y-4 relative overflow-hidden print-card">
+                        <div class="absolute top-0 right-0 px-2.5 py-1 bg-emerald-500/15 border-b border-l border-emerald-500/30 rounded-bl-xl font-mono text-xs font-bold text-emerald-400 print-text-dark">
+                            50% Total
+                        </div>
+
+                        <div class="space-y-2 pr-16">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">Pihak 1 &bull; Investor</span>
+                            </div>
+                            <input type="text"
+                                   x-model="splitLabels.investor"
+                                   @input="saveState()"
+                                   placeholder="Nama Investor..."
+                                   class="w-full bg-slate-900/90 border border-slate-800 focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white print-text-dark focus:outline-none transition">
+                            <p class="text-[11px] text-slate-400">50% langsung dari Total Margin</p>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-800/90 space-y-2">
+                            <div class="flex items-baseline justify-between">
+                                <span class="text-xs text-slate-400">Harian:</span>
+                                <span class="text-lg sm:text-xl font-bold font-mono text-emerald-400 print-text-dark" x-text="formatRupiah(profitSplit.investorDaily)"></span>
+                            </div>
+                            <div class="flex items-baseline justify-between bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-800/80">
+                                <span class="text-[11px] text-slate-400">Bulanan (<span x-text="workingDays || 25"></span> hr):</span>
+                                <span class="text-xs sm:text-sm font-bold font-mono text-slate-200 print-text-dark" x-text="formatRupiah(profitSplit.investorMonthly)"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pihak 2: Pekerja 1 (50% dari Pekerja = 25% Total) -->
+                    <div class="bg-slate-950/90 border border-sky-500/30 rounded-xl p-4 flex flex-col justify-between space-y-4 relative overflow-hidden print-card">
+                        <div class="absolute top-0 right-0 px-2.5 py-1 bg-sky-500/15 border-b border-l border-sky-500/30 rounded-bl-xl font-mono text-xs font-bold text-sky-400 print-text-dark">
+                            25% Total
+                        </div>
+
+                        <div class="space-y-2 pr-16">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0"></span>
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-400">Pihak 2 &bull; Pekerja A</span>
+                            </div>
+                            <input type="text"
+                                   x-model="splitLabels.pekerja1"
+                                   @input="saveState()"
+                                   placeholder="Nama Pekerja 1..."
+                                   class="w-full bg-slate-900/90 border border-slate-800 focus:border-sky-500 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white print-text-dark focus:outline-none transition">
+                            <p class="text-[11px] text-slate-400">50% dari porsi Pekerja (25% Total)</p>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-800/90 space-y-2">
+                            <div class="flex items-baseline justify-between">
+                                <span class="text-xs text-slate-400">Harian:</span>
+                                <span class="text-lg sm:text-xl font-bold font-mono text-sky-400 print-text-dark" x-text="formatRupiah(profitSplit.pekerja1Daily)"></span>
+                            </div>
+                            <div class="flex items-baseline justify-between bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-800/80">
+                                <span class="text-[11px] text-slate-400">Bulanan (<span x-text="workingDays || 25"></span> hr):</span>
+                                <span class="text-xs sm:text-sm font-bold font-mono text-slate-200 print-text-dark" x-text="formatRupiah(profitSplit.pekerja1Monthly)"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pihak 3: Pekerja 2 (50% dari Pekerja = 25% Total) -->
+                    <div class="bg-slate-950/90 border border-amber-500/30 rounded-xl p-4 flex flex-col justify-between space-y-4 relative overflow-hidden print-card">
+                        <div class="absolute top-0 right-0 px-2.5 py-1 bg-amber-500/15 border-b border-l border-amber-500/30 rounded-bl-xl font-mono text-xs font-bold text-amber-400 print-text-dark">
+                            25% Total
+                        </div>
+
+                        <div class="space-y-2 pr-16">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-400">Pihak 3 &bull; Pekerja B</span>
+                            </div>
+                            <input type="text"
+                                   x-model="splitLabels.pekerja2"
+                                   @input="saveState()"
+                                   placeholder="Nama Pekerja 2..."
+                                   class="w-full bg-slate-900/90 border border-slate-800 focus:border-amber-500 rounded-lg px-2.5 py-1.5 text-sm font-bold text-white print-text-dark focus:outline-none transition">
+                            <p class="text-[11px] text-slate-400">50% dari porsi Pekerja (25% Total)</p>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-800/90 space-y-2">
+                            <div class="flex items-baseline justify-between">
+                                <span class="text-xs text-slate-400">Harian:</span>
+                                <span class="text-lg sm:text-xl font-bold font-mono text-amber-400 print-text-dark" x-text="formatRupiah(profitSplit.pekerja2Daily)"></span>
+                            </div>
+                            <div class="flex items-baseline justify-between bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-800/80">
+                                <span class="text-[11px] text-slate-400">Bulanan (<span x-text="workingDays || 25"></span> hr):</span>
+                                <span class="text-xs sm:text-sm font-bold font-mono text-slate-200 print-text-dark" x-text="formatRupiah(profitSplit.pekerja2Monthly)"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Workspace Grid: Tabel Operasional (Left/Top) & Master Harga Material (Right/Bottom) -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+            <!-- Tabel Operasional Armada (8 Columns on XL) -->
+            <section class="xl:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+                <!-- Table Header Controls -->
+                <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/60">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-base font-bold text-white print-text-dark">Tabel Operasional & Margin Armada</h2>
+                            <span class="px-2 py-0.5 text-[11px] font-mono font-medium rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 no-print">
+                                Auto-Save
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-0.5">
+                            Rumus: <span class="font-mono text-slate-300">Margin/Rit = Index × Margin</span> &bull; <span class="font-mono text-emerald-400">Total Baris = Mobil × Rit × Index × Margin</span>
+                        </p>
+                    </div>
+
+                    <div class="flex items-center gap-2 no-print">
+                        <button @click="addRow()"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20 transition cursor-pointer">
+                            <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+                            <span>Tambah Baris</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Responsive Table Wrapper -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse print-table">
+                        <thead>
+                            <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                <th class="py-3 px-3 text-center w-10">#</th>
+                                <th class="py-3 px-3 min-w-[130px]">Material & Catatan</th>
+                                <th class="py-3 px-2.5 text-center w-20">Mobil</th>
+                                <th class="py-3 px-2.5 text-center w-20">Rit</th>
+                                <th class="py-3 px-2.5 text-center w-24">Index</th>
+                                <th class="py-3 px-3 text-right min-w-[115px]">Margin / Index</th>
+                                <th class="py-3 px-3 text-right min-w-[115px] bg-slate-900/50">Margin / Rit</th>
+                                <th class="py-3 px-3 text-right min-w-[135px] text-emerald-400">Total Margin</th>
+                                <th class="py-3 px-3 text-center w-20 no-print">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/80 text-sm">
+                            <template x-for="(row, idx) in rows" :key="row.id">
+                                <tr class="odd:bg-slate-900 even:bg-slate-850/60 hover:bg-slate-800/70 transition-colors group">
+                                    <!-- Row Number -->
+                                    <td class="py-2.5 px-3 text-center font-mono text-xs text-slate-500" x-text="idx + 1"></td>
+
+                                    <!-- Material & Note -->
+                                    <td class="py-2.5 px-3">
+                                        <div class="space-y-1">
+                                            <select x-model="row.materialId"
+                                                    @change="onRowMaterialChange(row)"
+                                                    class="w-full bg-slate-950/80 border border-slate-700/80 rounded-lg px-2 py-1 text-xs font-medium text-slate-200 focus:outline-none focus:border-emerald-500 transition">
+                                                <option value="">-- Bebas / Manual --</option>
+                                                <template x-for="mat in materials" :key="mat.id">
+                                                    <option :value="mat.id" x-text="mat.name"></option>
+                                                </template>
+                                            </select>
+                                            <input type="text"
+                                                   x-model="row.note"
+                                                   @input="saveState()"
+                                                   placeholder="No. Polisi / Ket..."
+                                                   class="w-full bg-transparent border-b border-transparent focus:border-slate-600 px-1 py-0.5 text-[11px] text-slate-400 placeholder-slate-600 focus:text-slate-200 focus:outline-none">
+                                        </div>
+                                    </td>
+
+                                    <!-- Mobil -->
+                                    <td class="py-2.5 px-2">
+                                        <input type="number"
+                                               x-model.number="row.mobil"
+                                               @input="saveState()"
+                                               min="0" step="1"
+                                               class="w-full bg-slate-950/80 border border-slate-700/80 focus:border-emerald-500 rounded-lg px-2 py-1.5 text-center font-mono font-semibold text-white focus:outline-none transition">
+                                    </td>
+
+                                    <!-- Rit -->
+                                    <td class="py-2.5 px-2">
+                                        <input type="number"
+                                               x-model.number="row.rit"
+                                               @input="saveState()"
+                                               min="0" step="1"
+                                               class="w-full bg-slate-950/80 border border-slate-700/80 focus:border-emerald-500 rounded-lg px-2 py-1.5 text-center font-mono font-semibold text-white focus:outline-none transition">
+                                    </td>
+
+                                    <!-- Index -->
+                                    <td class="py-2.5 px-2">
+                                        <input type="number"
+                                               x-model.number="row.index"
+                                               @input="saveState()"
+                                               min="0" step="0.5"
+                                               class="w-full bg-slate-950/80 border border-slate-700/80 focus:border-amber-500 rounded-lg px-2 py-1.5 text-center font-mono font-semibold text-amber-300 focus:outline-none transition">
+                                    </td>
+
+                                    <!-- Margin per Index -->
+                                    <td class="py-2.5 px-3">
+                                        <div class="relative">
+                                            <input type="number"
+                                                   x-model.number="row.marginPerIndex"
+                                                   @input="saveState()"
+                                                   step="500"
+                                                   class="w-full bg-slate-950/80 border border-slate-700/80 focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-right font-mono font-semibold text-slate-100 focus:outline-none transition">
+                                        </div>
+                                    </td>
+
+                                    <!-- Margin per Rit (Index * Margin) -->
+                                    <td class="py-2.5 px-3 text-right font-mono text-xs sm:text-sm text-slate-300 bg-slate-950/30">
+                                        <span x-text="formatNumber(calcMarginPerRit(row))"></span>
+                                    </td>
+
+                                    <!-- Total Margin Baris (Mobil * Rit * Index * Margin) -->
+                                    <td class="py-2.5 px-3 text-right font-mono font-bold text-sm text-emerald-400 print-text-dark">
+                                        <span x-text="formatRupiah(calcRowTotal(row))"></span>
+                                    </td>
+
+                                    <!-- Actions -->
+                                    <td class="py-2.5 px-3 text-center no-print">
+                                        <div class="flex items-center justify-center gap-1">
+                                            <button @click="duplicateRow(idx)"
+                                                    title="Duplikat baris ini"
+                                                    class="p-1.5 rounded-lg text-slate-400 hover:text-sky-400 hover:bg-slate-800 transition">
+                                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                            <button @click="removeRow(idx)"
+                                                    title="Hapus baris ini"
+                                                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition">
+                                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+
+                            <!-- Empty State -->
+                            <tr x-show="rows.length === 0">
+                                <td colspan="9" class="py-10 text-center text-slate-500">
+                                    <p class="text-sm mb-2">Belum ada baris armada operasional.</p>
+                                    <button @click="addRow()" class="text-xs font-semibold text-emerald-400 hover:underline">
+                                        + Tambah Baris Pertama
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+
+                        <!-- Table Footer Totals -->
+                        <tfoot class="bg-slate-950 border-t-2 border-slate-700 font-mono text-xs sm:text-sm">
+                            <tr>
+                                <td colspan="2" class="py-3.5 px-4 font-sans font-bold text-slate-300 uppercase tracking-wider">
+                                    Total Keseluruhan
+                                </td>
+                                <td class="py-3.5 px-2 text-center font-bold text-white" x-text="formatNumber(totals.totalMobil)"></td>
+                                <td class="py-3.5 px-2 text-center font-bold text-white" x-text="formatNumber(totals.totalRitase) + ' rit'"></td>
+                                <td class="py-3.5 px-2 text-center font-bold text-amber-400" x-text="formatNumber(totals.totalVolume) + ' m³'"></td>
+                                <td class="py-3.5 px-3 text-right text-slate-500">-</td>
+                                <td class="py-3.5 px-3 text-right font-semibold text-slate-300" x-text="formatNumber(totals.sumMarginPerRit)"></td>
+                                <td class="py-3.5 px-3 text-right font-bold text-base text-emerald-400 print-text-dark" x-text="formatRupiah(totals.grandTotalMargin)"></td>
+                                <td class="no-print"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <!-- Helpful Formula Legend Footer -->
+                <div class="px-4 py-3 bg-slate-950/60 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 no-print">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                        <span>Contoh baris 1: <strong>1 Mobil × 3 Rit × 8 Index × 5.000</strong> = <strong>40.000/rit</strong> (Total <strong>Rp 120.000</strong>/hari).</span>
+                    </div>
+                    <span class="text-slate-500">Klik angka langsung untuk mengedit</span>
+                </div>
+            </section>
+
+            <!-- Master Harga Material Panel (4 Columns on XL) -->
+            <aside class="xl:col-span-4 space-y-4">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+                    <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between bg-slate-900/60">
+                        <div>
+                            <h2 class="text-base font-bold text-white print-text-dark flex items-center gap-2">
+                                <i data-lucide="layers" class="w-4 h-4 text-amber-400 no-print"></i>
+                                <span>Master Harga Material</span>
+                            </h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Referensi Harga Ambil, Jual & Sinkronisasi Margin</p>
+                        </div>
+                        <button @click="addMaterial()"
+                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition no-print">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Material</span>
+                        </button>
+                    </div>
+
+                    <!-- Material Cards List -->
+                    <div class="p-4 space-y-3.5">
+                        <template x-for="(mat, mIdx) in materials" :key="mat.id">
+                            <div class="bg-slate-950/90 border border-slate-800 hover:border-slate-700 rounded-xl p-3.5 space-y-3 transition">
+                                <!-- Material Header: Name & Basis Selector -->
+                                <div class="flex items-center justify-between gap-2">
+                                    <input type="text"
+                                           x-model="mat.name"
+                                           @input="saveState()"
+                                           placeholder="Nama Material..."
+                                           class="font-bold text-sm text-white bg-transparent border-b border-slate-700 focus:border-amber-400 focus:outline-none px-1 py-0.5 w-1/2">
+
+                                    <div class="flex items-center gap-1.5 no-print">
+                                        <select x-model="mat.basis"
+                                                @change="saveState()"
+                                                title="Basis satuan harga ambil & jual"
+                                                class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-medium text-slate-300 focus:outline-none focus:border-amber-400">
+                                            <option value="rit">Harga / Rit (Truk)</option>
+                                            <option value="index">Harga / Index (m³)</option>
+                                        </select>
+                                        <button x-show="materials.length > 1"
+                                                @click="removeMaterial(mIdx)"
+                                                title="Hapus material"
+                                                class="p-1 text-slate-500 hover:text-rose-400 transition">
+                                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Input Harga Ambil & Harga Jual -->
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label class="block text-[11px] text-slate-400 mb-1">
+                                            Harga Ambil <span class="text-slate-500" x-text="mat.basis === 'rit' ? '(/rit)' : '(/index)'"></span>
+                                        </label>
+                                        <div class="relative">
+                                            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
+                                            <input type="number"
+                                                   x-model.number="mat.hargaAmbil"
+                                                   @input="saveState()"
+                                                   step="1000"
+                                                   placeholder="0"
+                                                   class="w-full bg-slate-900 border border-slate-700/80 focus:border-sky-500 rounded-lg pl-8 pr-2 py-1.5 text-right font-mono text-xs font-semibold text-slate-200 focus:outline-none">
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-[11px] text-slate-400 mb-1">
+                                            Harga Jual <span class="text-slate-500" x-text="mat.basis === 'rit' ? '(/rit)' : '(/index)'"></span>
+                                        </label>
+                                        <div class="relative">
+                                            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-500">Rp</span>
+                                            <input type="number"
+                                                   x-model.number="mat.hargaJual"
+                                                   @input="saveState()"
+                                                   step="1000"
+                                                   placeholder="0"
+                                                   class="w-full bg-slate-900 border border-slate-700/80 focus:border-emerald-500 rounded-lg pl-8 pr-2 py-1.5 text-right font-mono text-xs font-semibold text-slate-200 focus:outline-none">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Calculated Selisih & Apply Buttons -->
+                                <div class="pt-2 border-t border-slate-800/90 flex flex-col gap-2">
+                                    <div class="flex items-center justify-between text-xs">
+                                        <span class="text-slate-400">Selisih (Jual - Ambil):</span>
+                                        <span class="font-mono font-bold"
+                                              :class="calcMaterialDiff(mat) >= 0 ? 'text-emerald-400' : 'text-rose-400'"
+                                              x-text="formatRupiah(calcMaterialDiff(mat)) + (mat.basis === 'rit' ? ' / rit' : ' / index')">
+                                        </span>
+                                    </div>
+
+                                    <!-- Info konversi jika basis per rit -->
+                                    <div x-show="mat.basis === 'rit' && calcMaterialDiff(mat) !== 0"
+                                         class="flex items-center justify-between text-[11px] bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-slate-800">
+                                        <span class="text-slate-400">Setara per Index (÷ 8 m³):</span>
+                                        <span class="font-mono font-semibold text-amber-300" x-text="formatRupiah(calcMaterialDiff(mat) / 8) + ' / index'"></span>
+                                    </div>
+
+                                    <!-- Sync Buttons -->
+                                    <div class="grid grid-cols-2 gap-2 pt-1 no-print">
+                                        <button @click="applyMaterialToMatchingRows(mat)"
+                                                class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center justify-center gap-1"
+                                                title="Terapkan margin material ini ke baris yang memilih material ini">
+                                            <i data-lucide="check" class="w-3 h-3 text-emerald-400"></i>
+                                            <span>Update Baris Terkait</span>
+                                        </button>
+                                        <button @click="applyMaterialToAllRows(mat)"
+                                                class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition flex items-center justify-center gap-1"
+                                                title="Terapkan material & margin ini ke seluruh baris di tabel">
+                                            <i data-lucide="arrow-left-right" class="w-3 h-3"></i>
+                                            <span>Terapkan Semua</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Quick Simulation / Helper Card -->
+                <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 text-xs text-slate-400 space-y-2 no-print">
+                    <div class="flex items-center gap-2 font-semibold text-slate-200">
+                        <i data-lucide="lightbulb" class="w-4 h-4 text-amber-400"></i>
+                        <span>Panduan Sinkronisasi Margin</span>
+                    </div>
+                    <ul class="space-y-1.5 list-disc list-inside text-slate-400 leading-relaxed">
+                        <li>Jika mengisi harga <strong>per Rit</strong> (misal Pasir Ambil <span class="font-mono text-slate-300">1.500.000</span> & Jual <span class="font-mono text-slate-300">1.600.000</span> = selisih <span class="font-mono text-emerald-400">100.000</span>), tombol <em>Terapkan</em> otomatis membagi selisih dengan <strong>Index</strong> baris tersebut (misal 100.000 ÷ 8 = <span class="font-mono text-amber-300">12.500</span>/index).</li>
+                        <li>Jika mengisi harga <strong>per Index (m³)</strong> (misal selisih <span class="font-mono text-emerald-400">5.000</span>), margin per index langsung diterapkan apa adanya.</li>
+                        <li>Anda tetap bisa mengubah angka <strong>Margin / Index</strong> secara manual langsung di setiap baris tabel.</li>
+                    </ul>
+                </div>
+            </aside>
+
+        </div>
+
+        <!-- Daftar Data Tersimpan Per Hari (Bisa Dilihat, Dibuka & Diedit Kapan Saja) -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl no-print">
+            <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-slate-900/70">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <div class="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+                            <i data-lucide="cloud" class="w-4 h-4"></i>
+                        </div>
+                        <h2 class="text-base font-bold text-white">Daftar Data Tersimpan Per Hari (Cloud Database)</h2>
+                        <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-slate-800 text-emerald-400 border border-slate-700"
+                              x-text="dailyRecords.length + ' Hari Tersimpan'"></span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">
+                        Data tersinkronisasi secara real-time di Cloud. <span x-show="cloudUserId" class="font-mono text-[11px] text-slate-500">ID: <span x-text="cloudUserId"></span></span>
+                    </p>
+                </div>
+
+                <!-- Filter Bulan & Pencarian + Export Rekap -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="month"
+                           x-model="historyMonthFilter"
+                           title="Filter berdasarkan bulan"
+                           class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-mono text-slate-200 focus:outline-none focus:border-emerald-500">
+                    <button x-show="historyMonthFilter"
+                            @click="historyMonthFilter = ''"
+                            class="px-2.5 py-1.5 rounded-xl text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                        Semua Bulan
+                    </button>
+                    <input type="text"
+                           x-model="historySearch"
+                           placeholder="Cari catatan / tanggal..."
+                           class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                    <button x-show="filteredDailyRecords.length > 0"
+                            @click="exportHistoryCSV()"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Ekspor Rekap</span>
+                    </button>
+                    <button @click="exportBackupJSON()"
+                            title="Unduh file cadangan JSON semua data harian"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 transition">
+                        <i data-lucide="file-json" class="w-3.5 h-3.5"></i>
+                        <span>Backup JSON</span>
+                    </button>
+                    <label title="Muat ulang data dari file cadangan JSON"
+                           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition cursor-pointer">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                        <span>Restore JSON</span>
+                        <input type="file" accept=".json,application/json" @change="importBackupJSON($event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Tabel Daftar Data Harian -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                            <th class="py-3 px-4">Tanggal</th>
+                            <th class="py-3 px-3">Catatan / Proyek</th>
+                            <th class="py-3 px-2.5 text-center">Mobil</th>
+                            <th class="py-3 px-2.5 text-center">Ritase</th>
+                            <th class="py-3 px-2.5 text-center">Volume</th>
+                            <th class="py-3 px-3 text-right text-emerald-400">Total Margin</th>
+                            <th class="py-3 px-3 text-right text-emerald-300">Investor (50%)</th>
+                            <th class="py-3 px-3 text-right text-sky-300">Pekerja 1 (25%)</th>
+                            <th class="py-3 px-3 text-right text-amber-300">Pekerja 2 (25%)</th>
+                            <th class="py-3 px-4 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/80 text-xs sm:text-sm">
+                        <template x-for="rec in filteredDailyRecords" :key="rec.date">
+                            <tr class="odd:bg-slate-900 even:bg-slate-850/60 hover:bg-slate-800/70 transition-colors"
+                                :class="rec.date === activeDate ? 'ring-1 ring-inset ring-emerald-500/40 bg-emerald-950/15' : ''">
+                                <td class="py-3 px-4 whitespace-nowrap">
+                                    <div class="font-mono font-bold text-white flex items-center gap-2">
+                                        <span x-text="formatFullDateID(rec.date)"></span>
+                                        <span x-show="rec.date === activeDate"
+                                              class="px-1.5 py-0.5 text-[10px] font-sans font-semibold rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                            Aktif
+                                        </span>
+                                    </div>
+                                    <span class="text-[11px] text-slate-500 block" x-text="'Update: ' + formatTimestampID(rec.savedAt)"></span>
+                                </td>
+                                <td class="py-3 px-3 max-w-[200px]">
+                                    <span class="text-slate-300 font-medium block truncate" x-text="rec.dailyNote || '-'"></span>
+                                    <span class="text-[11px] text-slate-500" x-text="(rec.rows?.length || 0) + ' baris armada'"></span>
+                                </td>
+                                <td class="py-3 px-2.5 text-center font-mono text-slate-200" x-text="formatNumber(rec.totals?.totalMobil || 0)"></td>
+                                <td class="py-3 px-2.5 text-center font-mono text-slate-200" x-text="formatNumber(rec.totals?.totalRitase || 0)"></td>
+                                <td class="py-3 px-2.5 text-center font-mono text-amber-400" x-text="formatNumber(rec.totals?.totalVolume || 0) + ' m³'"></td>
+                                <td class="py-3 px-3 text-right font-mono font-bold text-emerald-400 whitespace-nowrap" x-text="formatRupiah(rec.totals?.grandTotalMargin || 0)"></td>
+                                <td class="py-3 px-3 text-right font-mono text-slate-200 whitespace-nowrap" x-text="formatRupiah(rec.profitSplit?.investorDaily || 0)"></td>
+                                <td class="py-3 px-3 text-right font-mono text-slate-200 whitespace-nowrap" x-text="formatRupiah(rec.profitSplit?.pekerja1Daily || 0)"></td>
+                                <td class="py-3 px-3 text-right font-mono text-slate-200 whitespace-nowrap" x-text="formatRupiah(rec.profitSplit?.pekerja2Daily || 0)"></td>
+                                <td class="py-3 px-4 text-center whitespace-nowrap">
+                                    <div class="inline-flex items-center gap-1">
+                                        <button @click="openDetailModal(rec)"
+                                                title="Lihat rincian lengkap hari ini"
+                                                class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition inline-flex items-center gap-1">
+                                            <i data-lucide="eye" class="w-3.5 h-3.5 text-sky-400"></i>
+                                            <span>Detail</span>
+                                        </button>
+                                        <button @click="loadRecordToEditor(rec)"
+                                                title="Muat data hari ini ke kalkulator untuk dilihat/diedit"
+                                                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition inline-flex items-center gap-1">
+                                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                                            <span>Buka</span>
+                                        </button>
+                                        <button @click="askDeleteDailyRecord(rec.date)"
+                                                title="Hapus data tanggal ini"
+                                                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </template>
+
+                        <!-- Empty State jika belum ada riwayat tersimpan -->
+                        <tr x-show="filteredDailyRecords.length === 0">
+                            <td colspan="10" class="py-10 text-center text-slate-500">
+                                <div class="flex flex-col items-center justify-center space-y-2">
+                                    <i data-lucide="cloud-off" class="w-8 h-8 text-slate-600" x-show="cloudStatus !== 'connecting'"></i>
+                                    <i data-lucide="loader-2" class="w-8 h-8 text-emerald-400 animate-spin" x-show="cloudStatus === 'connecting'"></i>
+                                    <p class="text-sm text-slate-400" x-text="cloudStatus === 'connecting' ? 'Memuat data dari Cloud Database...' : (dailyRecords.length === 0 ? 'Belum ada data harian yang disimpan di Cloud.' : 'Tidak ada data yang cocok dengan filter pencarian.')"></p>
+                                    <button x-show="dailyRecords.length === 0 && cloudStatus !== 'connecting'"
+                                            @click="saveDailyRecord()"
+                                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+                                        + Simpan Data Hari Ini ke Cloud
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+
+                    <!-- Footer Akumulasi dari List yang Ditampilkan -->
+                    <tfoot x-show="filteredDailyRecords.length > 0" class="bg-slate-950 border-t-2 border-slate-700 font-mono text-xs sm:text-sm">
+                        <tr>
+                            <td colspan="2" class="py-3.5 px-4 font-sans font-bold text-slate-300 uppercase tracking-wider">
+                                Akumulasi (<span x-text="filteredDailyRecords.length"></span> Hari)
+                            </td>
+                            <td class="py-3.5 px-2.5 text-center font-bold text-white" x-text="formatNumber(historyTotals.mobil)"></td>
+                            <td class="py-3.5 px-2.5 text-center font-bold text-white" x-text="formatNumber(historyTotals.ritase)"></td>
+                            <td class="py-3.5 px-2.5 text-center font-bold text-amber-400" x-text="formatNumber(historyTotals.volume) + ' m³'"></td>
+                            <td class="py-3.5 px-3 text-right font-bold text-emerald-400 whitespace-nowrap" x-text="formatRupiah(historyTotals.margin)"></td>
+                            <td class="py-3.5 px-3 text-right font-bold text-emerald-300 whitespace-nowrap" x-text="formatRupiah(historyTotals.investor)"></td>
+                            <td class="py-3.5 px-3 text-right font-bold text-sky-300 whitespace-nowrap" x-text="formatRupiah(historyTotals.pekerja1)"></td>
+                            <td class="py-3.5 px-3 text-right font-bold text-amber-300 whitespace-nowrap" x-text="formatRupiah(historyTotals.pekerja2)"></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal Pengaturan Firebase Cloud Config (Untuk Koneksi ke Project Firebase Sendiri) -->
+    <div x-show="firebaseModal.show"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm no-print"
+         style="display: none;">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4"
+             @click.away="firebaseModal.show = false">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+                        <i data-lucide="cloud-cog" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">Pengaturan Koneksi Firebase Cloud</h3>
+                        <p class="text-xs text-slate-400">Hubungkan ke project Firebase Anda jika dijalankan mandiri</p>
+                    </div>
+                </div>
+                <button @click="firebaseModal.show = false" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-300 space-y-1.5">
+                <p class="font-semibold text-amber-300">Status Koneksi Saat Ini: <span class="font-mono" x-text="cloudStatus.toUpperCase()"></span></p>
+                <p x-show="cloudErrorDetail" class="text-rose-300 font-mono text-[11px] bg-rose-950/40 border border-rose-800/50 rounded-lg p-2" x-text="cloudErrorDetail"></p>
+                <p class="text-slate-400 leading-relaxed">
+                    Aplikasi sudah menggunakan project <code class="text-emerald-400 font-mono">delivery-material-project</code>. Jika status masih Offline, pastikan di <strong>Firebase Console &rarr; Firestore Database</strong> Anda sudah menekan <strong>Create database</strong> (pilih mode <em>Test mode</em> atau atur Rules <code class="text-amber-300 font-mono">allow read, write: if true;</code>).
+                </p>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">
+                    Tempel Firebase Config (JSON atau snippet JS):
+                </label>
+                <textarea x-model="firebaseModal.configText"
+                          rows="6"
+                          placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "project-anda.firebaseapp.com",
+  "projectId": "project-anda",
+  "storageBucket": "project-anda.appspot.com",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456789:web:abcdef"
+}'
+                          class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl p-3 font-mono text-xs text-slate-200 focus:outline-none"></textarea>
+                <p x-show="firebaseModal.error" class="text-xs text-rose-400 mt-1.5" x-text="firebaseModal.error"></p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+                <button @click="clearCustomFirebaseConfig()"
+                        class="px-3 py-2 rounded-lg text-xs font-medium bg-rose-950/50 hover:bg-rose-900/70 text-rose-300 border border-rose-800/50 transition">
+                    Reset Config
+                </button>
+                <div class="flex items-center gap-2">
+                    <button @click="firebaseModal.show = false"
+                            class="px-4 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                        Batal
+                    </button>
+                    <button @click="applyCustomFirebaseConfig()"
+                            class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+                        Simpan & Hubungkan Cloud
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 py-4 px-4 text-center text-xs text-slate-600 no-print">
+        Kalkulator Operasional Angkutan Material &bull; Terintegrasi dengan Cloud Database Real-Time
+    </footer>
+
+    <!-- Firebase SDK (v11.6.1) -->
+    <script type="module">
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const USER_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyAt0B3ooclnS60XatEGr4ZIGaPYlqyk11w",
+            authDomain: "delivery-material-project.firebaseapp.com",
+            projectId: "delivery-material-project",
+            storageBucket: "delivery-material-project.firebasestorage.app",
+            messagingSenderId: "899535513465",
+            appId: "1:899535513465:web:dac2087e5942df36baf1a8",
+            measurementId: "G-DC0P9D48TT"
+        };
+
+        window.FirebaseBridge = {
+            app: null,
+            db: null,
+            auth: null,
+            user: null,
+            unsubscribeRecords: null,
+            unsubscribeWorkspace: null,
+            lastCallbacks: null,
+
+            resolveFirebaseConfig() {
+                if (window.__CUSTOM_FIREBASE_CONFIG__) {
+                    return window.__CUSTOM_FIREBASE_CONFIG__;
+                }
+                return USER_FIREBASE_CONFIG;
+            },
+
+            async init(callbacks) {
+                this.lastCallbacks = callbacks || this.lastCallbacks;
+                const cb = this.lastCallbacks || {};
+
+                try {
+                    const firebaseConfig = this.resolveFirebaseConfig();
+                    if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) {
+                        if (cb.onStatusChange) cb.onStatusChange('offline', null, '', 'Konfigurasi Firebase kosong');
+                        return;
+                    }
+
+                    if (cb.onStatusChange) cb.onStatusChange('connecting', null, firebaseConfig.projectId, '');
+
+                    if (this.unsubscribeRecords) { this.unsubscribeRecords(); this.unsubscribeRecords = null; }
+                    if (this.unsubscribeWorkspace) { this.unsubscribeWorkspace(); this.unsubscribeWorkspace = null; }
+
+                    const existingApps = getApps();
+                    for (const existing of existingApps) {
+                        await deleteApp(existing);
+                    }
+
+                    this.app = initializeApp(firebaseConfig);
+                    this.db = getFirestore(this.app);
+
+                    // Try Anonymous Auth, but don't block Firestore if Anonymous Auth isn't enabled yet in Console
+                    try {
+                        this.auth = getAuth(this.app);
+                        await signInAnonymously(this.auth);
+                        this.user = this.auth.currentUser;
+                    } catch (authErr) {
+                        console.warn('Anonymous Auth tidak aktif/dilewati, lanjut akses Firestore langsung:', authErr.message);
+                        this.user = null;
+                    }
+
+                    const uidLabel = this.user ? this.user.uid : 'direct-firestore';
+                    if (cb.onStatusChange) cb.onStatusChange('connected', uidLabel, firebaseConfig.projectId, '');
+
+                    // Subscribe to Firestore collections
+                    this.subscribeDailyRecords(cb.onRecordsUpdate, (errMsg) => {
+                        if (cb.onStatusChange) cb.onStatusChange('offline', uidLabel, firebaseConfig.projectId, errMsg);
+                        if (cb.onError) cb.onError(errMsg);
+                    });
+                    this.subscribeWorkspaceDraft(cb.onWorkspaceUpdate);
+
+                } catch (err) {
+                    console.error('Firebase initialization error:', err);
+                    const msg = 'Gagal init Firebase: ' + (err.message || err);
+                    if (cb.onStatusChange) cb.onStatusChange('offline', null, '', msg);
+                    if (cb.onError) cb.onError(msg);
+                }
+            },
+
+            subscribeDailyRecords(onUpdate, onError) {
+                if (!this.db) return;
+                if (this.unsubscribeRecords) this.unsubscribeRecords();
+
+                const colRef = collection(this.db, 'daily_records');
+                this.unsubscribeRecords = onSnapshot(
+                    colRef,
+                    (snapshot) => {
+                        const list = [];
+                        snapshot.forEach((docSnap) => {
+                            const data = docSnap.data();
+                            if (data && data.date) {
+                                list.push(data);
+                            }
+                        });
+                        list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                        if (onUpdate) onUpdate(list);
+                    },
+                    (error) => {
+                        console.error('Firestore daily_records snapshot error:', error);
+                        const detail = error.code === 'permission-denied'
+                            ? 'Izin Firestore ditolak (permission-denied). Buka Firebase Console > Firestore > Rules dan ubah menjadi: allow read, write: if true;'
+                            : 'Firestore error (' + (error.code || 'unknown') + '): ' + error.message;
+                        if (onError) onError(detail);
+                    }
+                );
+            },
+
+            subscribeWorkspaceDraft(onUpdate) {
+                if (!this.db) return;
+                if (this.unsubscribeWorkspace) this.unsubscribeWorkspace();
+
+                const docRef = doc(this.db, 'app_settings', 'active_workspace');
+                this.unsubscribeWorkspace = onSnapshot(
+                    docRef,
+                    (docSnap) => {
+                        if (docSnap.exists() && onUpdate) {
+                            onUpdate(docSnap.data());
+                        }
+                    },
+                    (error) => {
+                        console.warn('Firestore workspace draft sync skipped:', error.code || error.message);
+                    }
+                );
+            },
+
+            async saveDailyRecord(snapshotData) {
+                if (!this.db) return false;
+                const docRef = doc(this.db, 'daily_records', snapshotData.date);
+                await setDoc(docRef, {
+                    ...snapshotData,
+                    updatedBy: this.user ? this.user.uid : 'web-client'
+                });
+                return true;
+            },
+
+            async deleteDailyRecord(dateStr) {
+                if (!this.db) return false;
+                const docRef = doc(this.db, 'daily_records', dateStr);
+                await deleteDoc(docRef);
+                return true;
+            },
+
+            async saveWorkspaceDraft(payload) {
+                if (!this.db) return false;
+                const docRef = doc(this.db, 'app_settings', 'active_workspace');
+                await setDoc(docRef, {
+                    ...payload,
+                    updatedAt: new Date().toISOString()
+                });
+                return true;
+            }
+        };
+
+        window.dispatchEvent(new Event('firebase-bridge-ready'));
+    </script>
+
+    <!-- Application Logic -->
+    <script>
+        function logisticsApp() {
+            return {
+                cloudStatus: 'connecting', // 'connecting' | 'connected' | 'offline'
+                cloudUserId: '',
+                cloudProjectId: 'delivery-material-project',
+                cloudErrorDetail: '',
+                workspaceSyncTimer: null,
+                isApplyingRemoteWorkspace: false,
+                activeDate: '',
+                dailyNote: '',
+                workingDays: 25,
+                splitLabels: {
+                    investor: 'Investor (50%)',
+                    pekerja1: 'Pekerja 1 (50% Pekerja)',
+                    pekerja2: 'Pekerja 2 (50% Pekerja)'
+                },
+                rows: [],
+                materials: [],
+                dailyRecords: [],
+                historyMonthFilter: '',
+                historySearch: '',
+                firebaseModal: {
+                    show: false,
+                    configText: '',
+                    error: ''
+                },
+                detailModal: {
+                    show: false,
+                    record: null
+                },
+                toast: {
+                    show: false,
+                    message: '',
+                    type: 'success',
+                    timeout: null
+                },
+                confirmModal: {
+                    show: false,
+                    title: '',
+                    message: '',
+                    onConfirm: null
+                },
+
+                getTodayLocalISO() {
+                    const now = new Date();
+                    const year = now.getFullYear();
+                    const month = String(now.getMonth() + 1).padStart(2, '0');
+                    const day = String(now.getDate()).padStart(2, '0');
+                    return `${year}-${month}-${day}`;
+                },
+
+                // Default initial state matching user's exact table
+                getDefaultData() {
+                    return {
+                        workingDays: 25,
+                        splitLabels: {
+                            investor: 'Investor (50%)',
+                            pekerja1: 'Pekerja 1 (50% Pekerja)',
+                            pekerja2: 'Pekerja 2 (50% Pekerja)'
+                        },
+                        materials: [
+                            {
+                                id: 'mat-pasir',
+                                name: 'Pasir',
+                                basis: 'rit', // Harga ambil 1.500.000 & jual 1.600.000 per rit
+                                hargaAmbil: 1500000,
+                                hargaJual: 1600000
+                            },
+                            {
+                                id: 'mat-limestone',
+                                name: 'Limestone (Limbstone)',
+                                basis: 'index',
+                                hargaAmbil: 0,
+                                hargaJual: 0
+                            }
+                        ],
+                        rows: [
+                            { id: 1, materialId: 'mat-pasir', note: 'Armada 01', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
+                            { id: 2, materialId: 'mat-limestone', note: 'Armada 02', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
+                            { id: 3, materialId: '', note: 'Armada 03', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
+                            { id: 4, materialId: '', note: 'Armada 04', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
+                            { id: 5, materialId: '', note: 'Armada 05', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 }
+                        ]
+                    };
+                },
+
+                initApp() {
+                    this.activeDate = this.getTodayLocalISO();
+                    this.loadDefaults(false);
+
+                    // Initialize Firebase Cloud Connection
+                    const startFirebase = () => {
+                        if (!window.FirebaseBridge) return;
+                        window.FirebaseBridge.init({
+                            onStatusChange: (status, uid, projectId, errorDetail) => {
+                                this.cloudStatus = status;
+                                this.cloudUserId = uid || '';
+                                if (projectId) this.cloudProjectId = projectId;
+                                this.cloudErrorDetail = errorDetail || '';
+                                this.$nextTick(() => {
+                                    if (window.lucide) lucide.createIcons();
+                                });
+                            },
+                            onRecordsUpdate: (records) => {
+                                this.dailyRecords = records;
+                                this.cloudStatus = 'connected';
+                                this.cloudErrorDetail = '';
+                                this.$nextTick(() => {
+                                    if (window.lucide) lucide.createIcons();
+                                });
+                            },
+                            onRecordsUpdate: (records) => {
+                                this.dailyRecords = records;
+                                this.$nextTick(() => {
+                                    if (window.lucide) lucide.createIcons();
+                                });
+                            },
+                            onWorkspaceUpdate: (remoteData) => {
+                                if (!remoteData || !Array.isArray(remoteData.rows)) return;
+                                this.isApplyingRemoteWorkspace = true;
+                                if (remoteData.activeDate) this.activeDate = remoteData.activeDate;
+                                this.dailyNote = remoteData.dailyNote || '';
+                                this.workingDays = remoteData.workingDays || 25;
+                                if (remoteData.splitLabels) this.splitLabels = remoteData.splitLabels;
+                                if (Array.isArray(remoteData.materials) && remoteData.materials.length) {
+                                    this.materials = remoteData.materials;
+                                }
+                                this.rows = remoteData.rows;
+                                setTimeout(() => {
+                                    this.isApplyingRemoteWorkspace = false;
+                                }, 150);
+                                this.$nextTick(() => {
+                                    if (window.lucide) lucide.createIcons();
+                                });
+                            },
+                            onError: (msg) => {
+                                this.showToast(msg, 'info');
+                            }
+                        });
+                    };
+
+                    if (window.FirebaseBridge) {
+                        startFirebase();
+                    } else {
+                        window.addEventListener('firebase-bridge-ready', startFirebase, { once: true });
+                    }
+
+                    this.$nextTick(() => {
+                        if (window.lucide) lucide.createIcons();
+                    });
+                },
+
+                loadDefaults(syncToCloud = true) {
+                    const def = this.getDefaultData();
+                    this.dailyNote = '';
+                    this.workingDays = def.workingDays;
+                    this.splitLabels = { ...def.splitLabels };
+                    this.materials = def.materials;
+                    this.rows = def.rows;
+                    if (syncToCloud) {
+                        this.saveState();
+                    }
+                },
+
+                saveState() {
+                    if (this.isApplyingRemoteWorkspace) return;
+
+                    const payload = {
+                        activeDate: this.activeDate,
+                        dailyNote: this.dailyNote,
+                        workingDays: this.workingDays,
+                        splitLabels: JSON.parse(JSON.stringify(this.splitLabels)),
+                        materials: JSON.parse(JSON.stringify(this.materials)),
+                        rows: JSON.parse(JSON.stringify(this.rows))
+                    };
+
+                    // Debounced sync of active workspace to Cloud Firestore
+                    if (this.workspaceSyncTimer) clearTimeout(this.workspaceSyncTimer);
+                    this.workspaceSyncTimer = setTimeout(() => {
+                        if (window.FirebaseBridge && this.cloudStatus === 'connected') {
+                            window.FirebaseBridge.saveWorkspaceDraft(payload).catch(err => {
+                                console.error('Workspace cloud sync failed:', err);
+                            });
+                        }
+                    }, 600);
+
+                    this.$nextTick(() => {
+                        if (window.lucide) lucide.createIcons();
+                    });
+                },
+
+                get isCurrentDateSaved() {
+                    return this.dailyRecords.some(r => r.date === this.activeDate);
+                },
+
+                async saveDailyRecord() {
+                    const targetDate = this.activeDate || this.getTodayLocalISO();
+                    this.activeDate = targetDate;
+
+                    const snapshot = {
+                        date: targetDate,
+                        dailyNote: (this.dailyNote || '').trim(),
+                        workingDays: Number(this.workingDays) || 25,
+                        splitLabels: JSON.parse(JSON.stringify(this.splitLabels)),
+                        materials: JSON.parse(JSON.stringify(this.materials)),
+                        rows: JSON.parse(JSON.stringify(this.rows)),
+                        totals: { ...this.totals },
+                        profitSplit: { ...this.profitSplit },
+                        savedAt: new Date().toISOString()
+                    };
+
+                    const alreadyExists = this.dailyRecords.some(r => r.date === targetDate);
+
+                    // Optimistic update in memory
+                    const existingIdx = this.dailyRecords.findIndex(r => r.date === targetDate);
+                    if (existingIdx >= 0) {
+                        this.dailyRecords.splice(existingIdx, 1, snapshot);
+                    } else {
+                        this.dailyRecords.unshift(snapshot);
+                        this.dailyRecords.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                    }
+
+                    // Save to Firebase Cloud Firestore
+                    if (window.FirebaseBridge && this.cloudStatus === 'connected') {
+                        try {
+                            await window.FirebaseBridge.saveDailyRecord(snapshot);
+                            this.showToast(
+                                alreadyExists
+                                    ? `Data tanggal ${this.formatFullDateID(targetDate)} diperbarui di Cloud`
+                                    : `Data tanggal ${this.formatFullDateID(targetDate)} tersimpan di Cloud`
+                            );
+                        } catch (err) {
+                            console.error('Error saving to Firestore:', err);
+                            this.showToast('Gagal menyimpan ke Cloud: ' + err.message, 'info');
+                        }
+                    } else {
+                        this.showToast('Cloud belum terhubung. Data hanya tersimpan di sesi memori saat ini.', 'info');
+                    }
+
+                    this.saveState();
+                },
+
+                onActiveDateChange() {
+                    const found = this.dailyRecords.find(r => r.date === this.activeDate);
+                    if (found) {
+                        this.loadRecordToEditor(found, false);
+                        this.showToast(`Memuat data Cloud tanggal ${this.formatFullDateID(this.activeDate)}`);
+                    } else {
+                        this.dailyNote = '';
+                        this.saveState();
+                        this.showToast(`Tanggal ${this.formatFullDateID(this.activeDate)} belum tersimpan di Cloud`, 'info');
+                    }
+                },
+
+                shiftActiveDate(daysOffset) {
+                    const base = this.activeDate ? new Date(this.activeDate + 'T00:00:00') : new Date();
+                    base.setDate(base.getDate() + daysOffset);
+                    const y = base.getFullYear();
+                    const m = String(base.getMonth() + 1).padStart(2, '0');
+                    const d = String(base.getDate()).padStart(2, '0');
+                    this.activeDate = `${y}-${m}-${d}`;
+                    this.onActiveDateChange();
+                },
+
+                goToToday() {
+                    this.activeDate = this.getTodayLocalISO();
+                    this.onActiveDateChange();
+                },
+
+                loadRecordToEditor(rec, notify = true) {
+                    if (!rec) return;
+                    this.activeDate = rec.date;
+                    this.dailyNote = rec.dailyNote || '';
+                    this.workingDays = rec.workingDays || 25;
+                    if (rec.splitLabels) this.splitLabels = JSON.parse(JSON.stringify(rec.splitLabels));
+                    if (Array.isArray(rec.materials) && rec.materials.length) {
+                        this.materials = JSON.parse(JSON.stringify(rec.materials));
+                    }
+                    if (Array.isArray(rec.rows)) {
+                        this.rows = JSON.parse(JSON.stringify(rec.rows));
+                    }
+                    this.saveState();
+                    if (notify) {
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                        this.showToast(`Data tanggal ${this.formatFullDateID(rec.date)} dibuka di kalkulator`);
+                    }
+                },
+
+                openDetailModal(rec) {
+                    this.detailModal = {
+                        show: true,
+                        record: JSON.parse(JSON.stringify(rec))
+                    };
+                    this.$nextTick(() => {
+                        if (window.lucide) lucide.createIcons();
+                    });
+                },
+
+                askDeleteDailyRecord(dateStr) {
+                    this.confirmModal = {
+                        show: true,
+                        title: 'Hapus Data Harian dari Cloud?',
+                        message: `Data operasional tanggal ${this.formatFullDateID(dateStr)} akan dihapus permanen dari Cloud Database.`,
+                        onConfirm: async () => {
+                            this.dailyRecords = this.dailyRecords.filter(r => r.date !== dateStr);
+                            if (window.FirebaseBridge && this.cloudStatus === 'connected') {
+                                try {
+                                    await window.FirebaseBridge.deleteDailyRecord(dateStr);
+                                    this.showToast(`Data tanggal ${this.formatFullDateID(dateStr)} dihapus dari Cloud`, 'info');
+                                } catch (err) {
+                                    console.error('Error deleting from Firestore:', err);
+                                    this.showToast('Gagal menghapus data di Cloud: ' + err.message, 'info');
+                                }
+                            }
+                        }
+                    };
+                },
+
+                get filteredDailyRecords() {
+                    return this.dailyRecords.filter(rec => {
+                        if (this.historyMonthFilter && !(rec.date || '').startsWith(this.historyMonthFilter)) {
+                            return false;
+                        }
+                        if (this.historySearch.trim()) {
+                            const q = this.historySearch.toLowerCase();
+                            const dateLabel = this.formatFullDateID(rec.date).toLowerCase();
+                            const noteLabel = (rec.dailyNote || '').toLowerCase();
+                            return dateLabel.includes(q) || (rec.date || '').includes(q) || noteLabel.includes(q);
+                        }
+                        return true;
+                    });
+                },
+
+                get historyTotals() {
+                    return this.filteredDailyRecords.reduce((acc, rec) => {
+                        acc.mobil += Number(rec.totals?.totalMobil) || 0;
+                        acc.ritase += Number(rec.totals?.totalRitase) || 0;
+                        acc.volume += Number(rec.totals?.totalVolume) || 0;
+                        acc.margin += Number(rec.totals?.grandTotalMargin) || 0;
+                        acc.investor += Number(rec.profitSplit?.investorDaily) || 0;
+                        acc.pekerja1 += Number(rec.profitSplit?.pekerja1Daily) || 0;
+                        acc.pekerja2 += Number(rec.profitSplit?.pekerja2Daily) || 0;
+                        return acc;
+                    }, { mobil: 0, ritase: 0, volume: 0, margin: 0, investor: 0, pekerja1: 0, pekerja2: 0 });
+                },
+
+                getMaterialNameFromList(matList, matId) {
+                    if (!matId || !Array.isArray(matList)) return 'Manual';
+                    const found = matList.find(m => m.id === matId);
+                    return found ? found.name : 'Manual';
+                },
+
+                // Row Calculations
+                calcMarginPerRit(row) {
+                    const idx = Number(row.index) || 0;
+                    const margin = Number(row.marginPerIndex) || 0;
+                    return idx * margin;
+                },
+
+                calcRowTotal(row) {
+                    const mobil = Number(row.mobil) || 0;
+                    const rit = Number(row.rit) || 0;
+                    return mobil * rit * this.calcMarginPerRit(row);
+                },
+
+                // Summary Totals Getter
+                get totals() {
+                    let totalMobil = 0;
+                    let totalRitase = 0;
+                    let totalVolume = 0;
+                    let sumMarginPerRit = 0;
+                    let grandTotalMargin = 0;
+
+                    for (const r of this.rows) {
+                        const m = Number(r.mobil) || 0;
+                        const rit = Number(r.rit) || 0;
+                        const idx = Number(r.index) || 0;
+                        const mRit = this.calcMarginPerRit(r);
+                        const rowTot = this.calcRowTotal(r);
+
+                        totalMobil += m;
+                        totalRitase += (m * rit);
+                        totalVolume += (m * rit * idx);
+                        sumMarginPerRit += mRit;
+                        grandTotalMargin += rowTot;
+                    }
+
+                    const avgMarginPerRit = totalRitase > 0 ? (grandTotalMargin / totalRitase) : 0;
+
+                    return {
+                        totalMobil,
+                        totalRitase,
+                        totalVolume,
+                        sumMarginPerRit,
+                        grandTotalMargin,
+                        avgMarginPerRit
+                    };
+                },
+
+                // Profit Split Getter (50% Investor, 50% Pekerja -> 50% Pekerja 1 & 50% Pekerja 2)
+                get profitSplit() {
+                    const dailyTotal = this.totals.grandTotalMargin || 0;
+                    const days = Number(this.workingDays) || 25;
+                    const monthlyTotal = dailyTotal * days;
+
+                    const investorDaily = dailyTotal * 0.5;
+                    const pekerjaTotalDaily = dailyTotal * 0.5;
+                    const pekerja1Daily = pekerjaTotalDaily * 0.5;
+                    const pekerja2Daily = pekerjaTotalDaily * 0.5;
+
+                    const investorMonthly = monthlyTotal * 0.5;
+                    const pekerjaTotalMonthly = monthlyTotal * 0.5;
+                    const pekerja1Monthly = pekerjaTotalMonthly * 0.5;
+                    const pekerja2Monthly = pekerjaTotalMonthly * 0.5;
+
+                    return {
+                        investorDaily,
+                        pekerjaTotalDaily,
+                        pekerja1Daily,
+                        pekerja2Daily,
+                        investorMonthly,
+                        pekerjaTotalMonthly,
+                        pekerja1Monthly,
+                        pekerja2Monthly
+                    };
+                },
+
+                // Row Operations
+                addRow() {
+                    const nextNum = this.rows.length + 1;
+                    const lastRow = this.rows[this.rows.length - 1];
+                    this.rows.push({
+                        id: Date.now() + Math.random(),
+                        materialId: lastRow ? lastRow.materialId : 'mat-pasir',
+                        note: 'Armada ' + String(nextNum).padStart(2, '0'),
+                        mobil: 1,
+                        rit: 3,
+                        index: 8,
+                        marginPerIndex: lastRow ? lastRow.marginPerIndex : 5000
+                    });
+                    this.saveState();
+                    this.showToast('Baris armada baru ditambahkan');
+                },
+
+                duplicateRow(idx) {
+                    const source = this.rows[idx];
+                    if (!source) return;
+                    const copy = {
+                        ...source,
+                        id: Date.now() + Math.random(),
+                        note: source.note ? source.note + ' (Copy)' : ''
+                    };
+                    this.rows.splice(idx + 1, 0, copy);
+                    this.saveState();
+                    this.showToast('Baris berhasil diduplikasi');
+                },
+
+                removeRow(idx) {
+                    this.rows.splice(idx, 1);
+                    this.saveState();
+                    this.showToast('Baris dihapus', 'info');
+                },
+
+                // Material Operations
+                addMaterial() {
+                    const id = 'mat-' + Date.now();
+                    this.materials.push({
+                        id,
+                        name: 'Material Baru',
+                        basis: 'rit',
+                        hargaAmbil: 0,
+                        hargaJual: 0
+                    });
+                    this.saveState();
+                    this.showToast('Material baru ditambahkan');
+                },
+
+                removeMaterial(mIdx) {
+                    const removed = this.materials[mIdx];
+                    this.materials.splice(mIdx, 1);
+                    // Clear reference in rows
+                    this.rows.forEach(r => {
+                        if (r.materialId === removed.id) r.materialId = '';
+                    });
+                    this.saveState();
+                    this.showToast('Material dihapus', 'info');
+                },
+
+                calcMaterialDiff(mat) {
+                    const ambil = Number(mat.hargaAmbil) || 0;
+                    const jual = Number(mat.hargaJual) || 0;
+                    return jual - ambil;
+                },
+
+                computeRowMarginFromMaterial(mat, rowIndexVal) {
+                    const diff = this.calcMaterialDiff(mat);
+                    if (diff === 0 && (Number(mat.hargaAmbil) === 0 && Number(mat.hargaJual) === 0)) {
+                        return null; // Don't overwrite if prices haven't been filled yet
+                    }
+                    if (mat.basis === 'rit') {
+                        const idx = Number(rowIndexVal) || 8;
+                        return idx > 0 ? Math.round(diff / idx) : 0;
+                    } else {
+                        return diff;
+                    }
+                },
+
+                onRowMaterialChange(row) {
+                    const mat = this.materials.find(m => m.id === row.materialId);
+                    if (mat) {
+                        const computedMargin = this.computeRowMarginFromMaterial(mat, row.index);
+                        if (computedMargin !== null) {
+                            row.marginPerIndex = computedMargin;
+                            this.showToast(`Margin disesuaikan ke ${mat.name} (${this.formatRupiah(computedMargin)}/index)`);
+                        }
+                    }
+                    this.saveState();
+                },
+
+                applyMaterialToMatchingRows(mat) {
+                    let count = 0;
+                    this.rows.forEach(row => {
+                        if (row.materialId === mat.id) {
+                            const computed = this.computeRowMarginFromMaterial(mat, row.index);
+                            if (computed !== null) {
+                                row.marginPerIndex = computed;
+                                count++;
+                            }
+                        }
+                    });
+                    this.saveState();
+                    if (count > 0) {
+                        this.showToast(`Margin ${mat.name} diterapkan ke ${count} baris terkait`);
+                    } else {
+                        this.showToast(`Isi Harga Ambil/Jual dulu atau pilih ${mat.name} di tabel`, 'info');
+                    }
+                },
+
+                applyMaterialToAllRows(mat) {
+                    if (this.rows.length === 0) return;
+                    this.rows.forEach(row => {
+                        row.materialId = mat.id;
+                        const computed = this.computeRowMarginFromMaterial(mat, row.index);
+                        if (computed !== null) {
+                            row.marginPerIndex = computed;
+                        }
+                    });
+                    this.saveState();
+                    this.showToast(`Material ${mat.name} diterapkan ke seluruh ${this.rows.length} baris`);
+                },
+
+                // Reset Confirmation
+                askReset() {
+                    this.confirmModal = {
+                        show: true,
+                        title: 'Reset Data ke Awal?',
+                        message: 'Semua perubahan pada tabel armada dan master harga material akan dikembalikan ke data standar awal (5 baris, margin 5.000/index). Daftar riwayat harian yang tersimpan di Cloud tetap aman.',
+                        onConfirm: () => {
+                            this.loadDefaults(true);
+                            this.showToast('Data berhasil dikembalikan ke pengaturan awal');
+                        }
+                    };
+                },
+
+                executeConfirm() {
+                    if (typeof this.confirmModal.onConfirm === 'function') {
+                        this.confirmModal.onConfirm();
+                    }
+                    this.confirmModal.show = false;
+                },
+
+                // CSV Export for Excel (Active Day)
+                exportCSV() {
+                    const headers = [
+                        'No',
+                        'Material',
+                        'Catatan / Armada',
+                        'Mobil',
+                        'Rit',
+                        'Index',
+                        'Margin per Index (Rp)',
+                        'Margin per Rit (Rp)',
+                        'Total Margin Baris (Rp)'
+                    ];
+
+                    const csvRows = [
+                        [`"Tanggal Operasional"`, `"${this.formatFullDateID(this.activeDate)}"`].join(';'),
+                        [`"Catatan / Proyek"`, `"${(this.dailyNote || '-').replace(/"/g, '""')}"`].join(';'),
+                        '',
+                        headers.join(';')
+                    ];
+
+                    this.rows.forEach((r, i) => {
+                        const matObj = this.materials.find(m => m.id === r.materialId);
+                        const matName = matObj ? matObj.name : 'Manual';
+                        const rowData = [
+                            i + 1,
+                            `"${matName.replace(/"/g, '""')}"`,
+                            `"${(r.note || '').replace(/"/g, '""')}"`,
+                            r.mobil || 0,
+                            r.rit || 0,
+                            r.index || 0,
+                            r.marginPerIndex || 0,
+                            this.calcMarginPerRit(r),
+                            this.calcRowTotal(r)
+                        ];
+                        csvRows.push(rowData.join(';'));
+                    });
+
+                    // Summary Row
+                    csvRows.push('');
+                    csvRows.push([
+                        '',
+                        '"TOTAL KESELURUHAN"',
+                        '',
+                        this.totals.totalMobil,
+                        this.totals.totalRitase,
+                        this.totals.totalVolume,
+                        '',
+                        this.totals.sumMarginPerRit,
+                        this.totals.grandTotalMargin
+                    ].join(';'));
+
+                    csvRows.push([
+                        '',
+                        `"PROYEKSI BULANAN (${this.workingDays || 25} HARI)"`,
+                        '', '', '', '', '', '',
+                        this.totals.grandTotalMargin * (this.workingDays || 25)
+                    ].join(';'));
+
+                    // Rincian Pembagian Hasil (3 Pihak)
+                    csvRows.push('');
+                    csvRows.push(['', '"RINCIAN PEMBAGIAN HASIL (50% INVESTOR : 50% PEKERJA [50%:50%])"', '', '', '', '', '"HARIAN (Rp)"', `"BULANAN (${this.workingDays || 25} HR) (Rp)"`].join(';'));
+                    csvRows.push([
+                        '',
+                        `"1. ${(this.splitLabels.investor || 'Investor').replace(/"/g, '""')}"`,
+                        '"50% dari Total"',
+                        '', '', '',
+                        this.profitSplit.investorDaily,
+                        this.profitSplit.investorMonthly
+                    ].join(';'));
+                    csvRows.push([
+                        '',
+                        `"2. ${(this.splitLabels.pekerja1 || 'Pekerja 1').replace(/"/g, '""')}"`,
+                        '"50% dari Pekerja (25% Total)"',
+                        '', '', '',
+                        this.profitSplit.pekerja1Daily,
+                        this.profitSplit.pekerja1Monthly
+                    ].join(';'));
+                    csvRows.push([
+                        '',
+                        `"3. ${(this.splitLabels.pekerja2 || 'Pekerja 2').replace(/"/g, '""')}"`,
+                        '"50% dari Pekerja (25% Total)"',
+                        '', '', '',
+                        this.profitSplit.pekerja2Daily,
+                        this.profitSplit.pekerja2Monthly
+                    ].join(';'));
+
+                    const csvString = '\uFEFF' + csvRows.join('\n');
+                    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.setAttribute('href', url);
+                    link.setAttribute('download', `Laporan_Angkutan_${this.activeDate || this.getTodayLocalISO()}.csv`);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+
+                    this.showToast('File CSV harian berhasil diunduh');
+                },
+
+                // CSV Export for History List
+                exportHistoryCSV() {
+                    const headers = [
+                        'Tanggal',
+                        'Catatan / Proyek',
+                        'Total Mobil',
+                        'Total Ritase',
+                        'Total Volume (m3)',
+                        'Total Margin (Rp)',
+                        'Investor 50% (Rp)',
+                        'Pekerja 1 25% (Rp)',
+                        'Pekerja 2 25% (Rp)'
+                    ];
+
+                    const csvRows = [headers.join(';')];
+
+                    this.filteredDailyRecords.forEach(rec => {
+                        csvRows.push([
+                            `"${this.formatFullDateID(rec.date)}"`,
+                            `"${(rec.dailyNote || '-').replace(/"/g, '""')}"`,
+                            rec.totals?.totalMobil || 0,
+                            rec.totals?.totalRitase || 0,
+                            rec.totals?.totalVolume || 0,
+                            rec.totals?.grandTotalMargin || 0,
+                            rec.profitSplit?.investorDaily || 0,
+                            rec.profitSplit?.pekerja1Daily || 0,
+                            rec.profitSplit?.pekerja2Daily || 0
+                        ].join(';'));
+                    });
+
+                    csvRows.push('');
+                    csvRows.push([
+                        `"AKUMULASI (${this.filteredDailyRecords.length} HARI)"`,
+                        '',
+                        this.historyTotals.mobil,
+                        this.historyTotals.ritase,
+                        this.historyTotals.volume,
+                        this.historyTotals.margin,
+                        this.historyTotals.investor,
+                        this.historyTotals.pekerja1,
+                        this.historyTotals.pekerja2
+                    ].join(';'));
+
+                    const csvString = '\uFEFF' + csvRows.join('\n');
+                    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.setAttribute('href', url);
+                    link.setAttribute('download', `Rekap_Harian_Angkutan_${this.historyMonthFilter || this.getTodayLocalISO()}.csv`);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+
+                    this.showToast('Rekap CSV riwayat harian berhasil diunduh');
+                },
+
+                openFirebaseConfigModal() {
+                    this.firebaseModal.error = '';
+                    const currentCfg = window.__CUSTOM_FIREBASE_CONFIG__ || (window.FirebaseBridge ? window.FirebaseBridge.resolveFirebaseConfig() : null);
+                    if (currentCfg) {
+                        this.firebaseModal.configText = JSON.stringify(currentCfg, null, 2);
+                    }
+                    this.firebaseModal.show = true;
+                    this.$nextTick(() => {
+                        if (window.lucide) lucide.createIcons();
+                    });
+                },
+
+                parseFirebaseConfigInput(rawText) {
+                    const cleaned = (rawText || '').trim();
+                    if (!cleaned) throw new Error('Konfigurasi tidak boleh kosong.');
+                    // Extract JSON object even if user pasted "const firebaseConfig = { ... };"
+                    const firstBrace = cleaned.indexOf('{');
+                    const lastBrace = cleaned.lastIndexOf('}');
+                    if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
+                        throw new Error('Format tidak valid. Tempelkan objek { ... } dari Firebase Console.');
+                    }
+                    let objStr = cleaned.slice(firstBrace, lastBrace + 1);
+                    // Convert unquoted JS object keys to valid JSON keys
+                    objStr = objStr.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":');
+                    // Remove trailing commas
+                    objStr = objStr.replace(/,\s*}/g, '}');
+                    const parsed = JSON.parse(objStr);
+                    if (!parsed.apiKey || !parsed.projectId) {
+                        throw new Error('apiKey dan projectId wajib ada di dalam konfigurasi Firebase.');
+                    }
+                    return parsed;
+                },
+
+                async applyCustomFirebaseConfig() {
+                    try {
+                        const parsed = this.parseFirebaseConfigInput(this.firebaseModal.configText);
+                        window.__CUSTOM_FIREBASE_CONFIG__ = parsed;
+                        this.firebaseModal.error = '';
+                        this.firebaseModal.show = false;
+                        if (window.FirebaseBridge) {
+                            await window.FirebaseBridge.init();
+                            if (this.cloudStatus === 'connected') {
+                                this.showToast('Berhasil terhubung ke Firebase Cloud!');
+                            }
+                        }
+                    } catch (err) {
+                        this.firebaseModal.error = err.message;
+                    }
+                },
+
+                async clearCustomFirebaseConfig() {
+                    window.__CUSTOM_FIREBASE_CONFIG__ = null;
+                    this.firebaseModal.configText = '';
+                    this.firebaseModal.error = '';
+                    this.firebaseModal.show = false;
+                    if (window.FirebaseBridge) {
+                        await window.FirebaseBridge.init();
+                    }
+                    this.showToast('Konfigurasi Firebase kustom dihapus', 'info');
+                },
+
+                exportBackupJSON() {
+                    const backupPayload = {
+                        exportedAt: new Date().toISOString(),
+                        app: 'Kalkulator Operasional Angkutan Material',
+                        dailyRecords: this.dailyRecords
+                    };
+                    const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `Backup_Angkutan_Material_${this.getTodayLocalISO()}.json`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                    this.showToast('File cadangan JSON berhasil diunduh');
+                },
+
+                importBackupJSON(event) {
+                    const file = event.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = async (e) => {
+                        try {
+                            const parsed = JSON.parse(e.target.result);
+                            const importedList = Array.isArray(parsed) ? parsed : parsed.dailyRecords;
+                            if (!Array.isArray(importedList)) {
+                                throw new Error('Format file backup JSON tidak dikenali.');
+                            }
+                            let count = 0;
+                            for (const rec of importedList) {
+                                if (!rec || !rec.date) continue;
+                                const idx = this.dailyRecords.findIndex(r => r.date === rec.date);
+                                if (idx >= 0) {
+                                    this.dailyRecords.splice(idx, 1, rec);
+                                } else {
+                                    this.dailyRecords.push(rec);
+                                }
+                                if (window.FirebaseBridge && this.cloudStatus === 'connected') {
+                                    await window.FirebaseBridge.saveDailyRecord(rec);
+                                }
+                                count++;
+                            }
+                            this.dailyRecords.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+                            this.showToast(`Berhasil memulihkan ${count} data harian dari JSON`);
+                        } catch (err) {
+                            this.showToast('Gagal membaca file JSON: ' + err.message, 'info');
+                        } finally {
+                            event.target.value = '';
+                        }
+                    };
+                    reader.readAsText(file);
+                },
+
+                // Formatting Helpers
+                formatFullDateID(dateStr) {
+                    if (!dateStr) return '-';
+                    const dt = new Date(dateStr + 'T00:00:00');
+                    if (isNaN(dt.getTime())) return dateStr;
+                    return dt.toLocaleDateString('id-ID', {
+                        weekday: 'short',
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric'
+                    });
+                },
+
+                formatTimestampID(isoStr) {
+                    if (!isoStr) return '-';
+                    const dt = new Date(isoStr);
+                    if (isNaN(dt.getTime())) return '-';
+                    return dt.toLocaleString('id-ID', {
+                        day: '2-digit',
+                        month: 'short',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                },
+
+                formatNumber(val) {
+                    const num = Number(val) || 0;
+                    return new Intl.NumberFormat('id-ID', {
+                        maximumFractionDigits: 2
+                    }).format(num);
+                },
+
+                formatRupiah(val) {
+                    const num = Number(val) || 0;
+                    return new Intl.NumberFormat('id-ID', {
+                        style: 'currency',
+                        currency: 'IDR',
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 0
+                    }).format(num);
+                },
+
+                showToast(message, type = 'success') {
+                    this.toast.message = message;
+                    this.toast.type = type;
+                    this.toast.show = true;
+                    if (this.toast.timeout) clearTimeout(this.toast.timeout);
+                    this.toast.timeout = setTimeout(() => {
+                        this.toast.show = false;
+                    }, 3000);
+                    this.$nextTick(() => {
+                        if (window.lucide) lucide.createIcons();
+                    });
+                }
+            };
+        }
+    </script>
+</body>
+</html>
