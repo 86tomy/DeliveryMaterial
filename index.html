@@ -72,9 +72,16 @@
 
         /* Print styles */
         @media print {
-            body {
-                background: white !important;
-                color: black !important;
+            @page {
+                size: A4 portrait;
+                margin: 14mm 14mm 16mm 14mm;
+            }
+            html, body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+                font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
             }
             .no-print {
                 display: none !important;
@@ -82,18 +89,38 @@
             .print-only {
                 display: block !important;
             }
-            .print-card {
-                border: 1px solid #cbd5e1 !important;
-                background: #f8fafc !important;
-                color: black !important;
+            .print-sheet {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
             }
-            .print-table th, .print-table td {
-                border: 1px solid #cbd5e1 !important;
-                color: black !important;
-                background: white !important;
+            .print-clean-table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 11px;
             }
-            .print-text-dark {
-                color: black !important;
+            .print-clean-table th {
+                background-color: #f1f5f9 !important;
+                color: #0f172a !important;
+                font-weight: 700;
+                border: 1px solid #94a3b8 !important;
+                padding: 6px 8px;
+            }
+            .print-clean-table td {
+                border: 1px solid #cbd5e1 !important;
+                padding: 6px 8px;
+                color: #0f172a !important;
+            }
+            .print-clean-table tfoot td {
+                background-color: #f8fafc !important;
+                border-top: 2px solid #475569 !important;
+                border-bottom: 2px solid #475569 !important;
+                font-weight: 700;
+            }
+            .print-avoid-break {
+                break-inside: avoid;
+                page-break-inside: avoid;
             }
         }
     </style>
@@ -215,6 +242,7 @@
                                 <tr class="bg-slate-950 border-b border-slate-800 text-slate-400 uppercase">
                                     <th class="py-2.5 px-3 text-center">#</th>
                                     <th class="py-2.5 px-3">Material & Catatan</th>
+                                    <th class="py-2.5 px-2 text-center">Bukti Foto</th>
                                     <th class="py-2.5 px-2 text-center">Mobil</th>
                                     <th class="py-2.5 px-2 text-center">Rit</th>
                                     <th class="py-2.5 px-2 text-center">Index</th>
@@ -229,6 +257,15 @@
                                         <td class="py-2 px-3">
                                             <span class="font-semibold text-slate-200" x-text="getMaterialNameFromList(detailModal.record?.materials, r.materialId)"></span>
                                             <span class="text-slate-400 block text-[11px]" x-show="r.note" x-text="r.note"></span>
+                                        </td>
+                                        <td class="py-2 px-2 text-center">
+                                            <template x-if="r.photo">
+                                                <button @click="openImagePreview(r.photo, (r.note || 'Armada ' + (i + 1)) + ' - ' + formatFullDateID(detailModal.record?.date))"
+                                                        class="inline-flex items-center justify-center rounded-lg overflow-hidden border border-slate-700 hover:border-emerald-400 bg-slate-950 transition">
+                                                    <img :src="r.photo" alt="Bukti Operasional" class="max-w-[64px] max-h-12 w-auto h-auto object-contain block">
+                                                </button>
+                                            </template>
+                                            <span x-show="!r.photo" class="text-slate-600 text-[11px]">-</span>
                                         </td>
                                         <td class="py-2 px-2 text-center font-mono" x-text="r.mobil"></td>
                                         <td class="py-2 px-2 text-center font-mono" x-text="r.rit"></td>
@@ -246,6 +283,11 @@
             <div class="p-4 border-t border-slate-800 bg-slate-900/90 flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs text-slate-500" x-text="detailModal.record?.savedAt ? 'Disimpan pada: ' + formatTimestampID(detailModal.record.savedAt) : ''"></span>
                 <div class="flex items-center gap-2">
+                    <button @click="printSpecificRecord(detailModal.record)"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                        <i data-lucide="printer" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        <span>Cetak Laporan</span>
+                    </button>
                     <button @click="loadRecordToEditor(detailModal.record); detailModal.show = false;"
                             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
                         <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
@@ -307,9 +349,9 @@
                     <span class="md:hidden">CSV</span>
                 </button>
 
-                <button @click="window.print()"
+                <button @click="printCurrentReport()"
                         class="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
-                        title="Cetak laporan operasional">
+                        title="Cetak laporan operasional format rapi (A4)">
                     <i data-lucide="printer" class="w-4 h-4"></i>
                     <span class="hidden md:inline">Cetak</span>
                 </button>
@@ -324,25 +366,117 @@
         </div>
     </header>
 
-    <!-- Print Header (Only visible when printing) -->
-    <div class="hidden print-only px-6 pt-6 pb-2 border-b border-slate-300">
-        <div class="flex justify-between items-end">
+    <!-- Dedicated Proper & Clean Print Document (Only visible when printing) -->
+    <div class="hidden print-only print-sheet text-slate-900">
+        <!-- Kop Laporan Pengiriman -->
+        <div class="border-b-2 border-slate-900 pb-3 mb-4 flex justify-between items-end">
             <div>
-                <h1 class="text-xl font-bold text-black">LAPORAN OPERASIONAL ANGKUTAN MATERIAL</h1>
-                <p class="text-xs text-slate-600">
-                    Tanggal Operasional: <strong x-text="formatFullDateID(activeDate)"></strong>
-                    <span x-show="dailyNote"> &bull; Ket: <span x-text="dailyNote"></span></span>
+                <p class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Surat Jalan &amp; Rekap Pengiriman Material</p>
+                <h1 class="text-lg font-extrabold text-slate-950 tracking-tight mt-0.5">LAPORAN PENGIRIMAN MATERIAL HARIAN</h1>
+                <p class="text-xs text-slate-700 mt-1">
+                    Tanggal: <strong x-text="formatFullDateID(printData.date)"></strong>
+                    <span x-show="printData.dailyNote"> &nbsp;|&nbsp; Lokasi / Proyek: <strong x-text="printData.dailyNote"></strong></span>
                 </p>
             </div>
-            <div class="text-right text-xs text-slate-600">
-                <p>Tanggal Cetak: <span x-text="new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })"></span></p>
-                <p>Hari Kerja Proyeksi: <span x-text="workingDays"></span> Hari/Bulan</p>
+            <div class="text-right text-[11px] text-slate-600 leading-relaxed">
+                <p>Dicetak: <span x-text="new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })"></span></p>
+                <p>Total Pengiriman: <strong x-text="formatNumber(printData.totals.totalRitase) + ' Rit (' + formatNumber(printData.totals.totalVolume) + ' m³)'"></strong></p>
+            </div>
+        </div>
+
+        <!-- Ringkasan Singkat Pengiriman (Tanpa Harga) -->
+        <div class="grid grid-cols-3 gap-3 mb-4 print-avoid-break">
+            <div class="border border-slate-300 rounded-md px-3 py-2 bg-slate-50">
+                <span class="text-[10px] uppercase tracking-wider text-slate-500 block">Total Armada</span>
+                <span class="text-sm font-bold font-mono text-slate-900"
+                      x-text="formatNumber(printData.totals.totalMobil) + ' Unit Mobil'"></span>
+            </div>
+            <div class="border border-slate-300 rounded-md px-3 py-2 bg-slate-50">
+                <span class="text-[10px] uppercase tracking-wider text-slate-500 block">Total Ritase</span>
+                <span class="text-sm font-bold font-mono text-slate-900"
+                      x-text="formatNumber(printData.totals.totalRitase) + ' Rit'"></span>
+            </div>
+            <div class="border border-slate-400 rounded-md px-3 py-2 bg-slate-100">
+                <span class="text-[10px] uppercase tracking-wider text-slate-600 font-semibold block">Total Volume (Index)</span>
+                <span class="text-sm font-extrabold font-mono text-slate-950"
+                      x-text="formatNumber(printData.totals.totalVolume) + ' Index / m³'"></span>
+            </div>
+        </div>
+
+        <!-- Tabel Rincian Pengiriman Material (Tanpa Kolom Harga / Margin) -->
+        <div class="mb-5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 mb-1.5">Rincian Pengiriman Material</h2>
+            <table class="print-clean-table">
+                <thead>
+                    <tr>
+                        <th class="text-center w-10">No</th>
+                        <th class="text-left">Jenis Material</th>
+                        <th class="text-left">Armada / Keterangan</th>
+                        <th class="text-center w-20">Mobil</th>
+                        <th class="text-center w-20">Rit</th>
+                        <th class="text-center w-24">Index / Rit</th>
+                        <th class="text-center w-28">Total Volume</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="(r, idx) in printData.rows" :key="idx">
+                        <tr>
+                            <td class="text-center font-mono" x-text="idx + 1"></td>
+                            <td class="font-semibold" x-text="getMaterialNameFromList(printData.materials, r.materialId)"></td>
+                            <td class="text-slate-700" x-text="r.note || '-'"></td>
+                            <td class="text-center font-mono" x-text="formatNumber(r.mobil)"></td>
+                            <td class="text-center font-mono font-semibold" x-text="formatNumber(r.rit) + ' rit'"></td>
+                            <td class="text-center font-mono" x-text="formatNumber(r.index)"></td>
+                            <td class="text-center font-mono font-bold" x-text="formatNumber((Number(r.mobil) || 0) * (Number(r.rit) || 0) * (Number(r.index) || 0)) + ' m³'"></td>
+                        </tr>
+                    </template>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3" class="text-left uppercase">Total Pengiriman Tanggal Ini</td>
+                        <td class="text-center font-mono" x-text="formatNumber(printData.totals.totalMobil)"></td>
+                        <td class="text-center font-mono" x-text="formatNumber(printData.totals.totalRitase) + ' rit'"></td>
+                        <td class="text-center text-slate-400">-</td>
+                        <td class="text-center font-mono text-xs" x-text="formatNumber(printData.totals.totalVolume) + ' m³'"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <!-- Lampiran Foto Nota / Bukti Pengiriman -->
+        <template x-if="printData.rows.some(r => r.photo)">
+            <div class="mb-6 print-avoid-break">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 mb-2">Lampiran Foto Nota / Bukti Pengiriman</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <template x-for="(r, idx) in printData.rows.filter(item => item.photo)" :key="idx">
+                        <div class="border border-slate-300 rounded-md p-2.5 text-center bg-slate-50 flex flex-col justify-between">
+                            <img :src="r.photo" alt="Foto Nota" class="max-h-48 w-auto max-w-full mx-auto object-contain rounded mb-2">
+                            <div class="border-t border-slate-200 pt-1.5">
+                                <p class="text-[11px] font-bold text-slate-900"
+                                   x-text="getMaterialNameFromList(printData.materials, r.materialId) + ' — ' + formatNumber(r.rit) + ' Rit (Index ' + formatNumber(r.index) + ')'"></p>
+                                <p class="text-[10px] text-slate-600 truncate" x-text="(r.note ? r.note + ' • ' : '') + formatFullDateID(printData.date)"></p>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </template>
+
+        <!-- Kolom Tanda Tangan Sederhana -->
+        <div class="grid grid-cols-2 gap-12 pt-4 text-center text-xs text-slate-700 print-avoid-break">
+            <div>
+                <p class="mb-14">Pengirim / Lapangan,</p>
+                <div class="border-t border-slate-500 mx-8 pt-1 font-semibold text-slate-900">( ........................................ )</div>
+            </div>
+            <div>
+                <p class="mb-14">Penerima / Checker,</p>
+                <div class="border-t border-slate-500 mx-8 pt-1 font-semibold text-slate-900">( ........................................ )</div>
             </div>
         </div>
     </div>
 
-    <!-- Main Content -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Main Content (Hidden during print so only the clean A4 report prints) -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 no-print">
 
         <!-- Bar Tanggal Operasional & Simpan Per Hari -->
         <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-lg no-print">
@@ -664,6 +798,7 @@
                             <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                                 <th class="py-3 px-3 text-center w-10">#</th>
                                 <th class="py-3 px-3 min-w-[130px]">Material & Catatan</th>
+                                <th class="py-3 px-2.5 text-center w-24">Foto Bukti</th>
                                 <th class="py-3 px-2.5 text-center w-20">Mobil</th>
                                 <th class="py-3 px-2.5 text-center w-20">Rit</th>
                                 <th class="py-3 px-2.5 text-center w-24">Index</th>
@@ -695,6 +830,50 @@
                                                    @input="saveState()"
                                                    placeholder="No. Polisi / Ket..."
                                                    class="w-full bg-transparent border-b border-transparent focus:border-slate-600 px-1 py-0.5 text-[11px] text-slate-400 placeholder-slate-600 focus:text-slate-200 focus:outline-none">
+                                        </div>
+                                    </td>
+
+                                    <!-- Compact Photo Upload & Thumbnail (Preserves Original Aspect Ratio) -->
+                                    <td class="py-2.5 px-2 text-center">
+                                        <div class="flex items-center justify-center">
+                                            <!-- Empty upload button -->
+                                            <label x-show="!row.photo"
+                                                   title="Upload atau ambil foto dari kamera HP (menyesuaikan proporsi foto)"
+                                                   class="w-11 h-11 rounded-xl border border-dashed border-slate-700 hover:border-emerald-500 bg-slate-950/70 hover:bg-emerald-500/10 text-slate-400 hover:text-emerald-400 flex flex-col items-center justify-center gap-0.5 cursor-pointer transition no-print">
+                                                <i data-lucide="camera" class="w-4 h-4"></i>
+                                                <span class="text-[9px] font-medium">Foto</span>
+                                                <input type="file"
+                                                       accept="image/*"
+                                                       @change="handleRowPhotoUpload($event, row)"
+                                                       class="hidden">
+                                            </label>
+                                            <span x-show="!row.photo" class="hidden print-only text-[10px] text-slate-400">-</span>
+
+                                            <!-- Adaptive Aspect-Ratio Thumbnail with Preview & Replace/Remove actions -->
+                                            <div x-show="row.photo" class="relative group/photo inline-flex items-center justify-center">
+                                                <img :src="row.photo"
+                                                     @click="openImagePreview(row.photo, (row.note || 'Armada ' + (idx + 1)) + ' - ' + formatFullDateID(activeDate))"
+                                                     alt="Foto Bukti"
+                                                     title="Klik untuk memperbesar gambar"
+                                                     class="max-w-[72px] max-h-14 w-auto h-auto object-contain rounded-lg border border-emerald-500/40 bg-slate-950 shadow-md cursor-zoom-in hover:brightness-110 transition">
+                                                <!-- Hover/Quick Controls -->
+                                                <div class="absolute -top-1.5 -right-1.5 flex items-center gap-0.5 no-print">
+                                                    <label title="Ganti / ambil foto ulang"
+                                                           class="w-5 h-5 rounded-full bg-slate-800 hover:bg-sky-500 text-slate-200 hover:text-slate-950 border border-slate-600 flex items-center justify-center cursor-pointer shadow transition">
+                                                        <i data-lucide="refresh-cw" class="w-2.5 h-2.5"></i>
+                                                        <input type="file"
+                                                               accept="image/*"
+                                                               @change="handleRowPhotoUpload($event, row)"
+                                                               class="hidden">
+                                                    </label>
+                                                    <button @click="removeRowPhoto(row)"
+                                                            type="button"
+                                                            title="Hapus foto"
+                                                            class="w-5 h-5 rounded-full bg-slate-800 hover:bg-rose-500 text-slate-200 hover:text-white border border-slate-600 flex items-center justify-center shadow transition">
+                                                        <i data-lucide="x" class="w-2.5 h-2.5"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
                                         </div>
                                     </td>
 
@@ -766,7 +945,7 @@
 
                             <!-- Empty State -->
                             <tr x-show="rows.length === 0">
-                                <td colspan="9" class="py-10 text-center text-slate-500">
+                                <td colspan="10" class="py-10 text-center text-slate-500">
                                     <p class="text-sm mb-2">Belum ada baris armada operasional.</p>
                                     <button @click="addRow()" class="text-xs font-semibold text-emerald-400 hover:underline">
                                         + Tambah Baris Pertama
@@ -778,7 +957,7 @@
                         <!-- Table Footer Totals -->
                         <tfoot class="bg-slate-950 border-t-2 border-slate-700 font-mono text-xs sm:text-sm">
                             <tr>
-                                <td colspan="2" class="py-3.5 px-4 font-sans font-bold text-slate-300 uppercase tracking-wider">
+                                <td colspan="3" class="py-3.5 px-4 font-sans font-bold text-slate-300 uppercase tracking-wider">
                                     Total Keseluruhan
                                 </td>
                                 <td class="py-3.5 px-2 text-center font-bold text-white" x-text="formatNumber(totals.totalMobil)"></td>
@@ -1095,6 +1274,30 @@
 
     </main>
 
+    <!-- Image Lightbox Modal untuk Melihat Foto Bukti Ukuran Penuh -->
+    <div x-show="imagePreviewModal.show"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md no-print"
+         style="display: none;">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl"
+             @click.away="imagePreviewModal.show = false">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i data-lucide="image" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                    <h3 class="text-sm font-bold text-white truncate" x-text="imagePreviewModal.title || 'Pratinjau Bukti Operasional'"></h3>
+                </div>
+                <button @click="imagePreviewModal.show = false"
+                        class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-4 bg-slate-950 flex items-center justify-center max-h-[75vh] overflow-auto">
+                <img :src="imagePreviewModal.src"
+                     alt="Pratinjau Foto Operasional"
+                     class="max-w-full max-h-[68vh] rounded-xl object-contain border border-slate-800 shadow-lg">
+            </div>
+        </div>
+    </div>
+
     <!-- Modal Pengaturan Firebase Cloud Config (Untuk Koneksi ke Project Firebase Sendiri) -->
     <div x-show="firebaseModal.show"
          class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm no-print"
@@ -1359,6 +1562,12 @@
                     show: false,
                     record: null
                 },
+                imagePreviewModal: {
+                    show: false,
+                    src: '',
+                    title: ''
+                },
+                printOverrideRecord: null,
                 toast: {
                     show: false,
                     message: '',
@@ -1370,6 +1579,50 @@
                     title: '',
                     message: '',
                     onConfirm: null
+                },
+
+                get printData() {
+                    if (this.printOverrideRecord) {
+                        const rec = this.printOverrideRecord;
+                        return {
+                            date: rec.date || this.activeDate,
+                            dailyNote: rec.dailyNote || '',
+                            workingDays: Number(rec.workingDays) || 25,
+                            splitLabels: rec.splitLabels || this.splitLabels,
+                            materials: rec.materials || this.materials,
+                            rows: rec.rows || [],
+                            totals: rec.totals || this.totals,
+                            profitSplit: rec.profitSplit || this.profitSplit
+                        };
+                    }
+                    return {
+                        date: this.activeDate,
+                        dailyNote: this.dailyNote,
+                        workingDays: Number(this.workingDays) || 25,
+                        splitLabels: this.splitLabels,
+                        materials: this.materials,
+                        rows: this.rows,
+                        totals: this.totals,
+                        profitSplit: this.profitSplit
+                    };
+                },
+
+                printCurrentReport() {
+                    this.printOverrideRecord = null;
+                    this.$nextTick(() => {
+                        window.print();
+                    });
+                },
+
+                printSpecificRecord(rec) {
+                    if (!rec) return;
+                    this.printOverrideRecord = JSON.parse(JSON.stringify(rec));
+                    this.$nextTick(() => {
+                        window.print();
+                        setTimeout(() => {
+                            this.printOverrideRecord = null;
+                        }, 500);
+                    });
                 },
 
                 getTodayLocalISO() {
@@ -1406,11 +1659,11 @@
                             }
                         ],
                         rows: [
-                            { id: 1, materialId: 'mat-pasir', note: 'Armada 01', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
-                            { id: 2, materialId: 'mat-limestone', note: 'Armada 02', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
-                            { id: 3, materialId: '', note: 'Armada 03', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
-                            { id: 4, materialId: '', note: 'Armada 04', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
-                            { id: 5, materialId: '', note: 'Armada 05', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 }
+                            { id: 1, materialId: 'mat-pasir', note: 'Armada 01', photo: '', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
+                            { id: 2, materialId: 'mat-limestone', note: 'Armada 02', photo: '', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
+                            { id: 3, materialId: '', note: 'Armada 03', photo: '', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
+                            { id: 4, materialId: '', note: 'Armada 04', photo: '', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
+                            { id: 5, materialId: '', note: 'Armada 05', photo: '', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 }
                         ]
                     };
                 },
@@ -1764,6 +2017,7 @@
                         id: Date.now() + Math.random(),
                         materialId: lastRow ? lastRow.materialId : 'mat-pasir',
                         note: 'Armada ' + String(nextNum).padStart(2, '0'),
+                        photo: '',
                         mobil: 1,
                         rit: 3,
                         index: 8,
@@ -1771,6 +2025,90 @@
                     });
                     this.saveState();
                     this.showToast('Baris armada baru ditambahkan');
+                },
+
+                // Adaptive Image Processing per Row: preserves exact original aspect ratio (portrait/landscape/square)
+                // while scaling down only if larger than maxDimension so Firebase Firestore stays fast & within limits
+                compressImageToCompactDataURL(file, maxDimension = 1024, quality = 0.72) {
+                    return new Promise((resolve, reject) => {
+                        if (!file || !file.type.startsWith('image/')) {
+                            reject(new Error('File harus berupa gambar (JPG, PNG, WEBP).'));
+                            return;
+                        }
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            const img = new Image();
+                            img.onload = () => {
+                                const origWidth = img.naturalWidth || img.width;
+                                const origHeight = img.naturalHeight || img.height;
+                                let width = origWidth;
+                                let height = origHeight;
+
+                                // Preserve exact original aspect ratio (portrait, landscape, or square)
+                                if (width > maxDimension || height > maxDimension) {
+                                    const scale = Math.min(maxDimension / width, maxDimension / height);
+                                    width = Math.round(width * scale);
+                                    height = Math.round(height * scale);
+                                }
+
+                                const canvas = document.createElement('canvas');
+                                canvas.width = width;
+                                canvas.height = height;
+                                const ctx = canvas.getContext('2d');
+                                ctx.imageSmoothingEnabled = true;
+                                ctx.imageSmoothingQuality = 'high';
+                                ctx.drawImage(img, 0, 0, width, height);
+
+                                const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+                                resolve({
+                                    dataUrl: compressedDataUrl,
+                                    width,
+                                    height,
+                                    origWidth,
+                                    origHeight
+                                });
+                            };
+                            img.onerror = () => reject(new Error('Gagal memproses file gambar.'));
+                            img.src = e.target.result;
+                        };
+                        reader.onerror = () => reject(new Error('Gagal membaca file dari perangkat.'));
+                        reader.readAsDataURL(file);
+                    });
+                },
+
+                async handleRowPhotoUpload(event, row) {
+                    const file = event.target.files?.[0];
+                    if (!file) return;
+                    try {
+                        const result = await this.compressImageToCompactDataURL(file, 1024, 0.72);
+                        row.photo = result.dataUrl;
+                        this.saveState();
+                        const approxKB = Math.round((result.dataUrl.length * 3) / 4 / 1024);
+                        const orientation = result.height > result.width ? 'Portrait' : (result.width > result.height ? 'Landscape' : 'Persegi');
+                        this.showToast(`Foto ${orientation} (${result.width}×${result.height}px, ~${approxKB} KB) berhasil dimuat`);
+                    } catch (err) {
+                        this.showToast(err.message || 'Gagal mengunggah gambar', 'info');
+                    } finally {
+                        event.target.value = '';
+                    }
+                },
+
+                removeRowPhoto(row) {
+                    row.photo = '';
+                    this.saveState();
+                    this.showToast('Foto bukti dihapus', 'info');
+                },
+
+                openImagePreview(src, title = 'Pratinjau Foto Operasional') {
+                    if (!src) return;
+                    this.imagePreviewModal = {
+                        show: true,
+                        src,
+                        title
+                    };
+                    this.$nextTick(() => {
+                        if (window.lucide) lucide.createIcons();
+                    });
                 },
 
                 duplicateRow(idx) {
