@@ -242,6 +242,7 @@
                                 <tr class="bg-slate-950 border-b border-slate-800 text-slate-400 uppercase">
                                     <th class="py-2.5 px-3 text-center">#</th>
                                     <th class="py-2.5 px-3">Material & Catatan</th>
+                                    <th class="py-2.5 px-2.5">Plat &amp; Supir</th>
                                     <th class="py-2.5 px-2 text-center">Bukti Foto</th>
                                     <th class="py-2.5 px-2 text-center">Mobil</th>
                                     <th class="py-2.5 px-2 text-center">Rit</th>
@@ -258,9 +259,13 @@
                                             <span class="font-semibold text-slate-200" x-text="getMaterialNameFromList(detailModal.record?.materials, r.materialId)"></span>
                                             <span class="text-slate-400 block text-[11px]" x-show="r.note" x-text="r.note"></span>
                                         </td>
+                                        <td class="py-2 px-2.5">
+                                            <span class="font-mono font-semibold text-amber-300 block" x-text="r.plateNumber || '-'"></span>
+                                            <span class="text-slate-400 block text-[11px]" x-text="r.driverName || '-'"></span>
+                                        </td>
                                         <td class="py-2 px-2 text-center">
                                             <template x-if="r.photo">
-                                                <button @click="openImagePreview(r.photo, (r.note || 'Armada ' + (i + 1)) + ' - ' + formatFullDateID(detailModal.record?.date))"
+                                                <button @click="openImagePreview(r.photo, (r.plateNumber || r.note || 'Armada ' + (i + 1)) + ' - ' + formatFullDateID(detailModal.record?.date))"
                                                         class="inline-flex items-center justify-center rounded-lg overflow-hidden border border-slate-700 hover:border-emerald-400 bg-slate-950 transition">
                                                     <img :src="r.photo" alt="Bukti Operasional" class="max-w-[64px] max-h-12 w-auto h-auto object-contain block">
                                                 </button>
@@ -268,8 +273,8 @@
                                             <span x-show="!r.photo" class="text-slate-600 text-[11px]">-</span>
                                         </td>
                                         <td class="py-2 px-2 text-center font-mono" x-text="r.mobil"></td>
-                                        <td class="py-2 px-2 text-center font-mono" x-text="r.rit"></td>
-                                        <td class="py-2 px-2 text-center font-mono text-amber-300" x-text="r.index"></td>
+                                        <td class="py-2 px-2 text-center font-mono" x-text="formatNumber(r.rit)"></td>
+                                        <td class="py-2 px-2 text-center font-mono text-amber-300" x-text="formatNumber(r.index)"></td>
                                         <td class="py-2 px-3 text-right font-mono" x-text="formatNumber(r.marginPerIndex)"></td>
                                         <td class="py-2 px-3 text-right font-mono font-bold text-emerald-400" x-text="formatRupiah(calcRowTotal(r))"></td>
                                     </tr>
@@ -401,13 +406,15 @@
             <table class="print-clean-table">
                 <thead>
                     <tr>
-                        <th class="text-center w-10">No</th>
+                        <th class="text-center w-8">No</th>
                         <th class="text-left">Jenis Material</th>
-                        <th class="text-left">Armada / Keterangan</th>
-                        <th class="text-center w-20">Mobil</th>
-                        <th class="text-center w-20">Rit</th>
-                        <th class="text-center w-24">Index / Rit</th>
-                        <th class="text-center w-28">Total Volume</th>
+                        <th class="text-left">No. Plat</th>
+                        <th class="text-left">Nama Supir</th>
+                        <th class="text-left">Keterangan</th>
+                        <th class="text-center w-14">Mobil</th>
+                        <th class="text-center w-16">Rit</th>
+                        <th class="text-center w-20">Index</th>
+                        <th class="text-center w-24">Volume</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -415,17 +422,19 @@
                         <tr>
                             <td class="text-center font-mono" x-text="idx + 1"></td>
                             <td class="font-semibold" x-text="getMaterialNameFromList(printData.materials, r.materialId)"></td>
+                            <td class="font-mono font-semibold uppercase" x-text="r.plateNumber || '-'"></td>
+                            <td class="text-slate-800" x-text="r.driverName || '-'"></td>
                             <td class="text-slate-700" x-text="r.note || '-'"></td>
                             <td class="text-center font-mono" x-text="formatNumber(r.mobil)"></td>
                             <td class="text-center font-mono font-semibold" x-text="formatNumber(r.rit) + ' rit'"></td>
                             <td class="text-center font-mono" x-text="formatNumber(r.index)"></td>
-                            <td class="text-center font-mono font-bold" x-text="formatNumber((Number(r.mobil) || 0) * (Number(r.rit) || 0) * (Number(r.index) || 0)) + ' m³'"></td>
+                            <td class="text-center font-mono font-bold" x-text="formatNumber((Number(r.mobil) || 0) * parseDecimal(r.rit) * parseDecimal(r.index)) + ' m³'"></td>
                         </tr>
                     </template>
                 </tbody>
                 <tfoot>
                     <tr>
-                        <td colspan="3" class="text-left uppercase">Total Pengiriman Tanggal Ini</td>
+                        <td colspan="5" class="text-left uppercase">Total Pengiriman Tanggal Ini</td>
                         <td class="text-center font-mono" x-text="formatNumber(printData.totals.totalMobil)"></td>
                         <td class="text-center font-mono" x-text="formatNumber(printData.totals.totalRitase) + ' rit'"></td>
                         <td class="text-center text-slate-400">-</td>
@@ -446,6 +455,9 @@
                             <div class="border-t border-slate-200 pt-1.5">
                                 <p class="text-[11px] font-bold text-slate-900"
                                    x-text="getMaterialNameFromList(printData.materials, r.materialId) + ' — ' + formatNumber(r.rit) + ' Rit (Index ' + formatNumber(r.index) + ')'"></p>
+                                <p class="text-[10px] text-slate-700 font-semibold truncate"
+                                   x-show="r.plateNumber || r.driverName"
+                                   x-text="[r.plateNumber, r.driverName].filter(Boolean).join(' • ')"></p>
                                 <p class="text-[10px] text-slate-600 truncate" x-text="(r.note ? r.note + ' • ' : '') + formatFullDateID(printData.date)"></p>
                             </div>
                         </div>
@@ -676,7 +688,7 @@
             <!-- Tabel Operasional Armada (8 Columns on XL) -->
             <section class="xl:col-span-8 bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-md">
                 <!-- Table Header Controls -->
-                <div class="px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2 bg-slate-900/60">
+                <div class="px-3.5 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900/60">
                     <div class="flex items-center gap-2">
                         <h2 class="text-xs sm:text-sm font-bold text-white print-text-dark">Tabel Operasional Armada</h2>
                         <span class="px-1.5 py-0.5 text-[10px] font-mono rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 no-print">
@@ -684,11 +696,25 @@
                         </span>
                     </div>
 
-                    <button @click="addRow()"
-                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer no-print">
-                        <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[2.5]"></i>
-                        <span>Tambah Baris</span>
-                    </button>
+                    <div class="flex items-center gap-1.5 no-print">
+                        <!-- Tombol Upload Banyak Surat Jalan Sekaligus -->
+                        <label title="Pilih banyak foto surat jalan sekaligus lalu pisahkan per mobil"
+                               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 transition cursor-pointer">
+                            <i data-lucide="images" class="w-3.5 h-3.5"></i>
+                            <span>Upload Banyak Surat Jalan</span>
+                            <input type="file"
+                                   accept="image/*"
+                                   multiple
+                                   @change="handleBatchPhotosUpload($event)"
+                                   class="hidden">
+                        </label>
+
+                        <button @click="addRow()"
+                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer">
+                            <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[2.5]"></i>
+                            <span>Tambah Baris</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Responsive Table Wrapper -->
@@ -697,15 +723,16 @@
                         <thead>
                             <tr class="bg-slate-950/70 border-b border-slate-800 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                                 <th class="py-2 px-2 text-center w-8">#</th>
-                                <th class="py-2 px-2.5 min-w-[120px]">Material & Catatan</th>
-                                <th class="py-2 px-1.5 text-center w-16">Foto</th>
-                                <th class="py-2 px-1.5 text-center w-16">Mobil</th>
-                                <th class="py-2 px-1.5 text-center w-16">Rit</th>
-                                <th class="py-2 px-1.5 text-center w-20">Index</th>
-                                <th class="py-2 px-2 text-right min-w-[100px]">Margin/Idx</th>
-                                <th class="py-2 px-2 text-right min-w-[95px] bg-slate-900/50">Margin/Rit</th>
-                                <th class="py-2 px-2.5 text-right min-w-[115px] text-emerald-400">Total</th>
-                                <th class="py-2 px-2 text-center w-16 no-print">Aksi</th>
+                                <th class="py-2 px-2.5 min-w-[125px]">Material &amp; Catatan</th>
+                                <th class="py-2 px-2 min-w-[125px]">No. Plat &amp; Supir</th>
+                                <th class="py-2 px-1.5 text-center w-14">Foto</th>
+                                <th class="py-2 px-1.5 text-center w-14">Mobil</th>
+                                <th class="py-2 px-1.5 text-center w-16" title="Mendukung angka desimal / koma (contoh: 2,5)">Rit</th>
+                                <th class="py-2 px-1.5 text-center w-16" title="Mendukung angka desimal / koma (contoh: 7,5)">Index</th>
+                                <th class="py-2 px-2 text-right min-w-[95px]">Margin/Idx</th>
+                                <th class="py-2 px-2 text-right min-w-[90px] bg-slate-900/50">Margin/Rit</th>
+                                <th class="py-2 px-2.5 text-right min-w-[110px] text-emerald-400">Total</th>
+                                <th class="py-2 px-2 text-center w-14 no-print">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-800/80 text-xs">
@@ -728,8 +755,26 @@
                                             <input type="text"
                                                    x-model="row.note"
                                                    @input="saveState()"
-                                                   placeholder="No. Polisi / Ket..."
+                                                   placeholder="Armada / Ket..."
                                                    class="w-full bg-transparent border-b border-transparent focus:border-slate-600 px-1 py-0.2 text-[10px] text-slate-400 placeholder-slate-600 focus:text-slate-200 focus:outline-none">
+                                        </div>
+                                    </td>
+
+                                    <!-- Nomor Plat & Nama Supir -->
+                                    <td class="py-1.5 px-2">
+                                        <div class="space-y-1">
+                                            <input type="text"
+                                                   x-model="row.plateNumber"
+                                                   @input="row.plateNumber = (row.plateNumber || '').toUpperCase(); saveState()"
+                                                   placeholder="B 1234 XYZ"
+                                                   title="Nomor Plat Kendaraan"
+                                                   class="w-full bg-slate-950/80 border border-slate-700/80 focus:border-amber-400 rounded px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase text-amber-300 placeholder-slate-600 focus:outline-none transition">
+                                            <input type="text"
+                                                   x-model="row.driverName"
+                                                   @input="saveState()"
+                                                   placeholder="Nama Supir..."
+                                                   title="Nama Supir Armada"
+                                                   class="w-full bg-slate-950/50 border border-slate-800 focus:border-sky-400 rounded px-1.5 py-0.5 text-[10px] text-slate-200 placeholder-slate-600 focus:outline-none transition">
                                         </div>
                                     </td>
 
@@ -751,7 +796,7 @@
                                             <!-- Adaptive Aspect-Ratio Thumbnail with Preview & Replace/Remove actions -->
                                             <div x-show="row.photo" class="relative group/photo inline-flex items-center justify-center">
                                                 <img :src="row.photo"
-                                                     @click="openImagePreview(row.photo, (row.note || 'Armada ' + (idx + 1)) + ' - ' + formatFullDateID(activeDate))"
+                                                     @click="openImagePreview(row.photo, (row.plateNumber || row.note || 'Armada ' + (idx + 1)) + ' - ' + formatFullDateID(activeDate))"
                                                      alt="Foto Bukti"
                                                      title="Klik untuk memperbesar gambar"
                                                      class="max-w-[54px] max-h-10 w-auto h-auto object-contain rounded border border-emerald-500/40 bg-slate-950 shadow cursor-zoom-in hover:brightness-110 transition">
@@ -785,21 +830,27 @@
                                                class="w-full bg-slate-950/80 border border-slate-700/80 focus:border-emerald-500 rounded px-1.5 py-1 text-center font-mono font-semibold text-white focus:outline-none transition">
                                     </td>
 
-                                    <!-- Rit -->
+                                    <!-- Rit (Mendukung input koma & titik, misal 2,5 atau 2.5) -->
                                     <td class="py-1.5 px-1.5">
-                                        <input type="number"
-                                               x-model.number="row.rit"
-                                               @input="saveState()"
-                                               min="0" step="1"
+                                        <input type="text"
+                                               inputmode="decimal"
+                                               :value="formatDecimalInput(row.rit)"
+                                               @input="updateDecimalField(row, 'rit', $event.target.value)"
+                                               @blur="$event.target.value = formatDecimalInput(row.rit)"
+                                               placeholder="0"
+                                               title="Bisa diisi desimal/koma, contoh: 2,5"
                                                class="w-full bg-slate-950/80 border border-slate-700/80 focus:border-emerald-500 rounded px-1.5 py-1 text-center font-mono font-semibold text-white focus:outline-none transition">
                                     </td>
 
-                                    <!-- Index -->
+                                    <!-- Index (Mendukung input koma & titik, misal 7,5 atau 7.5) -->
                                     <td class="py-1.5 px-1.5">
-                                        <input type="number"
-                                               x-model.number="row.index"
-                                               @input="saveState()"
-                                               min="0" step="0.5"
+                                        <input type="text"
+                                               inputmode="decimal"
+                                               :value="formatDecimalInput(row.index)"
+                                               @input="updateDecimalField(row, 'index', $event.target.value)"
+                                               @blur="$event.target.value = formatDecimalInput(row.index)"
+                                               placeholder="0"
+                                               title="Bisa diisi desimal/koma, contoh: 7,5"
                                                class="w-full bg-slate-950/80 border border-slate-700/80 focus:border-amber-500 rounded px-1.5 py-1 text-center font-mono font-semibold text-amber-300 focus:outline-none transition">
                                     </td>
 
@@ -842,7 +893,7 @@
 
                             <!-- Empty State -->
                             <tr x-show="rows.length === 0">
-                                <td colspan="10" class="py-6 text-center text-slate-500">
+                                <td colspan="11" class="py-6 text-center text-slate-500">
                                     <p class="text-xs mb-1.5">Belum ada baris armada operasional.</p>
                                     <button @click="addRow()" class="text-xs font-semibold text-emerald-400 hover:underline">
                                         + Tambah Baris Pertama
@@ -854,7 +905,7 @@
                         <!-- Table Footer Totals -->
                         <tfoot class="bg-slate-950 border-t-2 border-slate-700 font-mono text-xs">
                             <tr>
-                                <td colspan="3" class="py-2.5 px-3 font-sans font-bold text-slate-300 uppercase tracking-wider">
+                                <td colspan="4" class="py-2.5 px-3 font-sans font-bold text-slate-300 uppercase tracking-wider">
                                     Total
                                 </td>
                                 <td class="py-2.5 px-1.5 text-center font-bold text-white" x-text="formatNumber(totals.totalMobil)"></td>
@@ -1218,6 +1269,125 @@
         </div>
     </div>
 
+    <!-- Modal Pemisahan Batch Foto Surat Jalan Per Mobil -->
+    <div x-show="batchPhotoModal.show"
+         class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/90 backdrop-blur-md no-print"
+         style="display: none;">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Header Modal -->
+            <div class="px-4 sm:px-5 py-3.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-900">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400">
+                        <i data-lucide="images" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-white">
+                            Pisahkan Foto Surat Jalan Per Mobil (<span x-text="batchPhotoModal.items.length"></span> Foto)
+                        </h3>
+                        <p class="text-[11px] text-slate-400">
+                            Pilih target baris mobil untuk setiap foto surat jalan, atau gunakan pembagian otomatis 1 foto = 1 mobil.
+                        </p>
+                    </div>
+                </div>
+                <button @click="closeBatchPhotoModal()"
+                        class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Toolbar Mode Cepat -->
+            <div class="px-4 sm:px-5 py-2.5 bg-slate-950/80 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button @click="autoDistributeBatchPhotos('existing')"
+                            type="button"
+                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition inline-flex items-center gap-1">
+                        <i data-lucide="list-ordered" class="w-3.5 h-3.5"></i>
+                        <span>Urutkan ke Baris Mobil (1 Foto / Mobil)</span>
+                    </button>
+                    <button @click="autoDistributeBatchPhotos('new_rows')"
+                            type="button"
+                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition inline-flex items-center gap-1">
+                        <i data-lucide="plus-square" class="w-3.5 h-3.5"></i>
+                        <span>Buat Baris Mobil Baru untuk Semua</span>
+                    </button>
+                </div>
+                <label class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition inline-flex items-center gap-1 cursor-pointer">
+                    <i data-lucide="plus" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span>Tambah Foto Lagi</span>
+                    <input type="file" accept="image/*" multiple @change="handleBatchPhotosUpload($event, true)" class="hidden">
+                </label>
+            </div>
+
+            <!-- Grid Kartu Foto yang Diupload -->
+            <div class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <template x-for="(item, bIdx) in batchPhotoModal.items" :key="item.id">
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col justify-between gap-2.5 relative">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2 py-0.5 rounded bg-slate-800 font-mono text-[10px] font-bold text-slate-300"
+                                  x-text="'Surat Jalan #' + (bIdx + 1)"></span>
+                            <button @click="removeBatchItem(bIdx)"
+                                    type="button"
+                                    title="Hapus foto dari daftar ini"
+                                    class="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-slate-900 transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+
+                        <!-- Pratinjau Gambar Sesuai Proporsi Asli -->
+                        <div class="bg-slate-900/90 border border-slate-800/80 rounded-lg p-2 flex items-center justify-center min-h-[130px] max-h-[180px] overflow-hidden">
+                            <img :src="item.dataUrl"
+                                 @click="openImagePreview(item.dataUrl, 'Surat Jalan #' + (bIdx + 1) + ' (' + item.fileName + ')')"
+                                 alt="Surat Jalan"
+                                 class="max-h-[164px] w-auto max-w-full object-contain rounded cursor-zoom-in">
+                        </div>
+
+                        <!-- Pilihan Mobil / Armada Tujuan -->
+                        <div class="space-y-1.5">
+                            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                                Masukkan ke Mobil / Armada:
+                            </label>
+                            <select x-model="item.targetRowId"
+                                    class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-xs font-medium text-white focus:outline-none">
+                                <template x-for="(r, rIdx) in rows" :key="r.id">
+                                    <option :value="String(r.id)"
+                                            x-text="'Baris #' + (rIdx + 1) + ' — ' + (r.note || 'Tanpa Ket.') + ' (' + getMaterialNameFromList(materials, r.materialId) + ')'"></option>
+                                </template>
+                                <option value="__NEW__">+ Buat Baris Mobil Baru</option>
+                            </select>
+
+                            <!-- Input Nama/Plat Mobil Baru jika memilih Buat Baris Baru -->
+                            <input x-show="item.targetRowId === '__NEW__'"
+                                   type="text"
+                                   x-model="item.newNote"
+                                   placeholder="No. Polisi / Nama Mobil baru..."
+                                   class="w-full bg-slate-900 border border-sky-500/50 focus:border-sky-400 rounded-lg px-2.5 py-1 text-xs text-slate-200 placeholder-slate-500 focus:outline-none">
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="px-4 sm:px-5 py-3 border-t border-slate-800 bg-slate-900 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs text-slate-400">
+                    Total <strong class="text-white" x-text="batchPhotoModal.items.length"></strong> foto siap dimasukkan ke tabel operasional.
+                </span>
+                <div class="flex items-center gap-2">
+                    <button @click="closeBatchPhotoModal()"
+                            type="button"
+                            class="px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                        Batal
+                    </button>
+                    <button @click="applyBatchPhotosToRows()"
+                            type="button"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/20 transition">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 stroke-[2.5]"></i>
+                        <span>Terapkan ke Tabel Mobil</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Footer -->
     <footer class="border-t border-slate-900 py-4 px-4 text-center text-xs text-slate-600 no-print">
         Kalkulator Operasional Angkutan Material &bull; Terintegrasi dengan Cloud Database Real-Time
@@ -1421,6 +1591,10 @@
                     src: '',
                     title: ''
                 },
+                batchPhotoModal: {
+                    show: false,
+                    items: []
+                },
                 printOverrideRecord: null,
                 toast: {
                     show: false,
@@ -1513,11 +1687,11 @@
                             }
                         ],
                         rows: [
-                            { id: 1, materialId: 'mat-pasir', note: 'Armada 01', photo: '', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
-                            { id: 2, materialId: 'mat-limestone', note: 'Armada 02', photo: '', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
-                            { id: 3, materialId: '', note: 'Armada 03', photo: '', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
-                            { id: 4, materialId: '', note: 'Armada 04', photo: '', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
-                            { id: 5, materialId: '', note: 'Armada 05', photo: '', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 }
+                            { id: 1, materialId: 'mat-pasir', plateNumber: '', driverName: '', note: 'Armada 01', photo: '', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
+                            { id: 2, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 02', photo: '', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
+                            { id: 3, materialId: '', plateNumber: '', driverName: '', note: 'Armada 03', photo: '', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
+                            { id: 4, materialId: '', plateNumber: '', driverName: '', note: 'Armada 04', photo: '', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 },
+                            { id: 5, materialId: '', plateNumber: '', driverName: '', note: 'Armada 05', photo: '', mobil: 1, rit: 3, index: 8, marginPerIndex: 5000 }
                         ]
                     };
                 },
@@ -1788,16 +1962,45 @@
                     return found ? found.name : 'Manual';
                 },
 
+                // Parse angka yang mendukung koma (",") maupun titik (".")
+                parseDecimal(val) {
+                    if (typeof val === 'number') return isNaN(val) ? 0 : val;
+                    if (typeof val === 'string') {
+                        const normalized = val.replace(',', '.').trim();
+                        const num = parseFloat(normalized);
+                        return isNaN(num) ? 0 : num;
+                    }
+                    return 0;
+                },
+
+                formatDecimalInput(val) {
+                    if (val === '' || val === null || val === undefined) return '';
+                    return String(val).replace('.', ',');
+                },
+
+                updateDecimalField(row, field, rawVal) {
+                    // Izinkan pengguna mengetik angka, koma, atau titik secara alami
+                    const sanitized = String(rawVal || '').replace(/[^0-9.,]/g, '');
+                    const normalized = sanitized.replace(',', '.');
+                    if (sanitized === '' || sanitized.endsWith(',') || sanitized.endsWith('.')) {
+                        row[field] = sanitized;
+                    } else {
+                        const num = parseFloat(normalized);
+                        row[field] = isNaN(num) ? 0 : num;
+                    }
+                    this.saveState();
+                },
+
                 // Row Calculations
                 calcMarginPerRit(row) {
-                    const idx = Number(row.index) || 0;
+                    const idx = this.parseDecimal(row.index);
                     const margin = Number(row.marginPerIndex) || 0;
                     return idx * margin;
                 },
 
                 calcRowTotal(row) {
                     const mobil = Number(row.mobil) || 0;
-                    const rit = Number(row.rit) || 0;
+                    const rit = this.parseDecimal(row.rit);
                     return mobil * rit * this.calcMarginPerRit(row);
                 },
 
@@ -1811,8 +2014,8 @@
 
                     for (const r of this.rows) {
                         const m = Number(r.mobil) || 0;
-                        const rit = Number(r.rit) || 0;
-                        const idx = Number(r.index) || 0;
+                        const rit = this.parseDecimal(r.rit);
+                        const idx = this.parseDecimal(r.index);
                         const mRit = this.calcMarginPerRit(r);
                         const rowTot = this.calcRowTotal(r);
 
@@ -1870,6 +2073,8 @@
                     this.rows.push({
                         id: Date.now() + Math.random(),
                         materialId: lastRow ? lastRow.materialId : 'mat-pasir',
+                        plateNumber: '',
+                        driverName: '',
                         note: 'Armada ' + String(nextNum).padStart(2, '0'),
                         photo: '',
                         mobil: 1,
@@ -1879,6 +2084,39 @@
                     });
                     this.saveState();
                     this.showToast('Baris armada baru ditambahkan');
+                },
+
+                // Helper untuk mendukung 1 atau banyak foto surat jalan per baris mobil (kompatibel dengan data lama)
+                getRowPhotos(row) {
+                    if (!row) return [];
+                    if (Array.isArray(row.photos) && row.photos.length > 0) {
+                        return row.photos;
+                    }
+                    if (row.photo) {
+                        return [row.photo];
+                    }
+                    return [];
+                },
+
+                setRowPhotos(row, photoList) {
+                    const cleanList = Array.isArray(photoList) ? photoList.filter(Boolean) : [];
+                    row.photos = cleanList;
+                    row.photo = cleanList.length > 0 ? cleanList[0] : '';
+                },
+
+                getAllPrintPhotos() {
+                    const list = [];
+                    (this.printData.rows || []).forEach(r => {
+                        const photos = this.getRowPhotos(r);
+                        photos.forEach((pSrc, idx) => {
+                            list.push({
+                                photo: pSrc,
+                                photoIndex: idx + 1,
+                                row: r
+                            });
+                        });
+                    });
+                    return list;
                 },
 
                 // Adaptive Image Processing per Row: preserves exact original aspect ratio (portrait/landscape/square)
@@ -1931,15 +2169,19 @@
                 },
 
                 async handleRowPhotoUpload(event, row) {
-                    const file = event.target.files?.[0];
-                    if (!file) return;
+                    const files = Array.from(event.target.files || []);
+                    if (files.length === 0) return;
                     try {
-                        const result = await this.compressImageToCompactDataURL(file, 1024, 0.72);
-                        row.photo = result.dataUrl;
+                        const existingPhotos = [...this.getRowPhotos(row)];
+                        let addedCount = 0;
+                        for (const file of files) {
+                            const result = await this.compressImageToCompactDataURL(file, 1024, 0.72);
+                            existingPhotos.push(result.dataUrl);
+                            addedCount++;
+                        }
+                        this.setRowPhotos(row, existingPhotos);
                         this.saveState();
-                        const approxKB = Math.round((result.dataUrl.length * 3) / 4 / 1024);
-                        const orientation = result.height > result.width ? 'Portrait' : (result.width > result.height ? 'Landscape' : 'Persegi');
-                        this.showToast(`Foto ${orientation} (${result.width}×${result.height}px, ~${approxKB} KB) berhasil dimuat`);
+                        this.showToast(`${addedCount} foto surat jalan ditambahkan ke ${row.note || 'baris mobil'}`);
                     } catch (err) {
                         this.showToast(err.message || 'Gagal mengunggah gambar', 'info');
                     } finally {
@@ -1947,10 +2189,131 @@
                     }
                 },
 
+                removeRowPhotoAt(row, photoIdx) {
+                    const updated = [...this.getRowPhotos(row)];
+                    updated.splice(photoIdx, 1);
+                    this.setRowPhotos(row, updated);
+                    this.saveState();
+                    this.showToast('Foto surat jalan dihapus', 'info');
+                },
+
                 removeRowPhoto(row) {
-                    row.photo = '';
+                    this.setRowPhotos(row, []);
                     this.saveState();
                     this.showToast('Foto bukti dihapus', 'info');
+                },
+
+                // Batch Upload Banyak Foto Surat Jalan Sekaligus & Pisahkan Per Mobil
+                async handleBatchPhotosUpload(event, appendToExistingModal = false) {
+                    const files = Array.from(event.target.files || []);
+                    if (files.length === 0) return;
+
+                    this.showToast(`Memproses ${files.length} foto surat jalan...`, 'info');
+                    try {
+                        const baseItems = appendToExistingModal ? [...this.batchPhotoModal.items] : [];
+                        const startOffset = baseItems.length;
+
+                        for (let i = 0; i < files.length; i++) {
+                            const file = files[i];
+                            const result = await this.compressImageToCompactDataURL(file, 1024, 0.72);
+                            const overallIdx = startOffset + i;
+                            const targetRow = this.rows[overallIdx];
+                            baseItems.push({
+                                id: Date.now() + '-' + i + '-' + Math.random(),
+                                fileName: file.name || `Surat_Jalan_${overallIdx + 1}.jpg`,
+                                dataUrl: result.dataUrl,
+                                targetRowId: targetRow ? String(targetRow.id) : '__NEW__',
+                                newNote: `Armada ${String(overallIdx + 1).padStart(2, '0')}`
+                            });
+                        }
+
+                        this.batchPhotoModal.items = baseItems;
+                        this.batchPhotoModal.show = true;
+                        this.$nextTick(() => {
+                            if (window.lucide) lucide.createIcons();
+                        });
+                    } catch (err) {
+                        this.showToast(err.message || 'Gagal memproses kumpulan foto', 'info');
+                    } finally {
+                        event.target.value = '';
+                    }
+                },
+
+                autoDistributeBatchPhotos(mode = 'existing') {
+                    this.batchPhotoModal.items.forEach((item, idx) => {
+                        if (mode === 'new_rows') {
+                            item.targetRowId = '__NEW__';
+                            item.newNote = `Armada ${String(this.rows.length + idx + 1).padStart(2, '0')}`;
+                        } else {
+                            const targetRow = this.rows[idx];
+                            if (targetRow) {
+                                item.targetRowId = String(targetRow.id);
+                            } else {
+                                item.targetRowId = '__NEW__';
+                                item.newNote = `Armada ${String(idx + 1).padStart(2, '0')}`;
+                            }
+                        }
+                    });
+                    this.showToast(
+                        mode === 'new_rows'
+                            ? 'Semua foto diatur untuk membuat baris mobil baru'
+                            : 'Foto diurutkan 1 per mobil sesuai urutan baris tabel'
+                    );
+                },
+
+                removeBatchItem(idx) {
+                    this.batchPhotoModal.items.splice(idx, 1);
+                    if (this.batchPhotoModal.items.length === 0) {
+                        this.batchPhotoModal.show = false;
+                    }
+                },
+
+                closeBatchPhotoModal() {
+                    this.batchPhotoModal.show = false;
+                    this.batchPhotoModal.items = [];
+                },
+
+                applyBatchPhotosToRows() {
+                    if (this.batchPhotoModal.items.length === 0) {
+                        this.closeBatchPhotoModal();
+                        return;
+                    }
+
+                    let appliedCount = 0;
+                    let newRowsCount = 0;
+
+                    for (const item of this.batchPhotoModal.items) {
+                        if (item.targetRowId === '__NEW__') {
+                            const lastRow = this.rows[this.rows.length - 1];
+                            const nextNum = this.rows.length + 1;
+                            const newRow = {
+                                id: Date.now() + Math.random(),
+                                materialId: lastRow ? lastRow.materialId : 'mat-pasir',
+                                note: (item.newNote || '').trim() || ('Armada ' + String(nextNum).padStart(2, '0')),
+                                photo: item.dataUrl,
+                                photos: [item.dataUrl],
+                                mobil: 1,
+                                rit: 3,
+                                index: lastRow ? lastRow.index : 8,
+                                marginPerIndex: lastRow ? lastRow.marginPerIndex : 5000
+                            };
+                            this.rows.push(newRow);
+                            newRowsCount++;
+                            appliedCount++;
+                        } else {
+                            const targetRow = this.rows.find(r => String(r.id) === String(item.targetRowId));
+                            if (targetRow) {
+                                const updatedPhotos = [...this.getRowPhotos(targetRow), item.dataUrl];
+                                this.setRowPhotos(targetRow, updatedPhotos);
+                                appliedCount++;
+                            }
+                        }
+                    }
+
+                    this.saveState();
+                    this.closeBatchPhotoModal();
+                    const extraInfo = newRowsCount > 0 ? ` (${newRowsCount} baris mobil baru dibuat)` : '';
+                    this.showToast(`${appliedCount} foto surat jalan berhasil dipisahkan ke baris mobil${extraInfo}`);
                 },
 
                 openImagePreview(src, title = 'Pratinjau Foto Operasional') {
@@ -1968,9 +2331,12 @@
                 duplicateRow(idx) {
                     const source = this.rows[idx];
                     if (!source) return;
+                    const clonedPhotos = [...this.getRowPhotos(source)];
                     const copy = {
                         ...source,
                         id: Date.now() + Math.random(),
+                        photo: clonedPhotos[0] || '',
+                        photos: clonedPhotos,
                         note: source.note ? source.note + ' (Copy)' : ''
                     };
                     this.rows.splice(idx + 1, 0, copy);
@@ -2021,7 +2387,7 @@
                         return null; // Don't overwrite if prices haven't been filled yet
                     }
                     if (mat.basis === 'rit') {
-                        const idx = Number(rowIndexVal) || 8;
+                        const idx = this.parseDecimal(rowIndexVal) || 8;
                         return idx > 0 ? Math.round(diff / idx) : 0;
                     } else {
                         return diff;
@@ -2097,6 +2463,8 @@
                     const headers = [
                         'No',
                         'Material',
+                        'No. Plat',
+                        'Nama Supir',
                         'Catatan / Armada',
                         'Mobil',
                         'Rit',
@@ -2119,10 +2487,12 @@
                         const rowData = [
                             i + 1,
                             `"${matName.replace(/"/g, '""')}"`,
+                            `"${(r.plateNumber || '').replace(/"/g, '""')}"`,
+                            `"${(r.driverName || '').replace(/"/g, '""')}"`,
                             `"${(r.note || '').replace(/"/g, '""')}"`,
                             r.mobil || 0,
-                            r.rit || 0,
-                            r.index || 0,
+                            this.formatDecimalInput(this.parseDecimal(r.rit)),
+                            this.formatDecimalInput(this.parseDecimal(r.index)),
                             r.marginPerIndex || 0,
                             this.calcMarginPerRit(r),
                             this.calcRowTotal(r)
@@ -2135,10 +2505,10 @@
                     csvRows.push([
                         '',
                         '"TOTAL KESELURUHAN"',
-                        '',
+                        '', '', '',
                         this.totals.totalMobil,
-                        this.totals.totalRitase,
-                        this.totals.totalVolume,
+                        this.formatDecimalInput(this.totals.totalRitase),
+                        this.formatDecimalInput(this.totals.totalVolume),
                         '',
                         this.totals.sumMarginPerRit,
                         this.totals.grandTotalMargin
@@ -2147,18 +2517,18 @@
                     csvRows.push([
                         '',
                         `"PROYEKSI BULANAN (${this.workingDays || 25} HARI)"`,
-                        '', '', '', '', '', '',
+                        '', '', '', '', '', '', '', '',
                         this.totals.grandTotalMargin * (this.workingDays || 25)
                     ].join(';'));
 
                     // Rincian Pembagian Hasil (3 Pihak)
                     csvRows.push('');
-                    csvRows.push(['', '"RINCIAN PEMBAGIAN HASIL (50% INVESTOR : 50% PEKERJA [50%:50%])"', '', '', '', '', '"HARIAN (Rp)"', `"BULANAN (${this.workingDays || 25} HR) (Rp)"`].join(';'));
+                    csvRows.push(['', '"RINCIAN PEMBAGIAN HASIL (50% INVESTOR : 50% PEKERJA [50%:50%])"', '', '', '', '', '', '', '"HARIAN (Rp)"', `"BULANAN (${this.workingDays || 25} HR) (Rp)"`].join(';'));
                     csvRows.push([
                         '',
                         `"1. ${(this.splitLabels.investor || 'Investor').replace(/"/g, '""')}"`,
                         '"50% dari Total"',
-                        '', '', '',
+                        '', '', '', '', '',
                         this.profitSplit.investorDaily,
                         this.profitSplit.investorMonthly
                     ].join(';'));
@@ -2166,7 +2536,7 @@
                         '',
                         `"2. ${(this.splitLabels.pekerja1 || 'Pekerja 1').replace(/"/g, '""')}"`,
                         '"50% dari Pekerja (25% Total)"',
-                        '', '', '',
+                        '', '', '', '', '',
                         this.profitSplit.pekerja1Daily,
                         this.profitSplit.pekerja1Monthly
                     ].join(';'));
@@ -2174,7 +2544,7 @@
                         '',
                         `"3. ${(this.splitLabels.pekerja2 || 'Pekerja 2').replace(/"/g, '""')}"`,
                         '"50% dari Pekerja (25% Total)"',
-                        '', '', '',
+                        '', '', '', '', '',
                         this.profitSplit.pekerja2Daily,
                         this.profitSplit.pekerja2Monthly
                     ].join(';'));
