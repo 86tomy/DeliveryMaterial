@@ -58,6 +58,11 @@
             cursor: pointer;
         }
 
+        .photo-realistic-frame {
+            background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+            box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+        }
+
         @media print {
             @page {
                 size: A4 portrait;
@@ -129,7 +134,7 @@
         </div>
     </div>
 
-    <!-- Interactive Image Zoom & Pan Lightbox Modal -->
+    <!-- Interactive Image Zoom, Rotate & Pan Lightbox Modal (HD Original View) -->
     <div x-show="imagePreviewModal.show"
          @keydown.escape.window="if (imagePreviewModal.show) closeImagePreview()"
          class="fixed inset-0 z-[70] flex flex-col bg-slate-950/95 backdrop-blur-md select-none no-print"
@@ -141,7 +146,7 @@
                 <span class="text-xs sm:text-sm font-semibold text-white truncate" x-text="imagePreviewModal.title || 'Foto Bukti / Surat Jalan'"></span>
             </div>
 
-            <!-- Zoom Controls -->
+            <!-- Zoom & Rotate Controls -->
             <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1">
                 <button @click="adjustPreviewZoom(-0.25)"
                         title="Perkecil (-)"
@@ -162,6 +167,20 @@
                         title="Perbesar (+)"
                         class="p-1 rounded hover:bg-slate-800 text-slate-300 hover:text-white transition">
                     <i data-lucide="zoom-in" class="w-4 h-4"></i>
+                </button>
+
+                <div class="h-4 w-px bg-slate-800 mx-0.5"></div>
+
+                <button @click="rotatePreview(-90)"
+                        title="Putar Kiri 90°"
+                        class="p-1 rounded hover:bg-slate-800 text-slate-300 hover:text-white transition">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+
+                <button @click="rotatePreview(90)"
+                        title="Putar Kanan 90°"
+                        class="p-1 rounded hover:bg-slate-800 text-slate-300 hover:text-white transition">
+                    <i data-lucide="rotate-cw" class="w-4 h-4"></i>
                 </button>
 
                 <div class="h-4 w-px bg-slate-800 mx-0.5"></div>
@@ -194,16 +213,16 @@
              @click.self="closeImagePreview()">
 
             <img :src="imagePreviewModal.src"
-                 alt="Foto Surat Jalan"
+                 alt="Foto Surat Jalan Asli"
                  draggable="false"
                  @dblclick="togglePreviewDoubleZoom()"
-                 :style="`transform: translate(${imagePreviewModal.panX}px, ${imagePreviewModal.panY}px) scale(${imagePreviewModal.zoom}); transition: ${imagePreviewModal.isDragging ? 'none' : 'transform 0.12s ease-out'};`"
-                 class="max-h-[84vh] max-w-[92vw] w-auto h-auto object-contain rounded-lg shadow-2xl border border-slate-700/80">
+                 :style="`transform: translate(${imagePreviewModal.panX}px, ${imagePreviewModal.panY}px) scale(${imagePreviewModal.zoom}) rotate(${imagePreviewModal.rotation || 0}deg); transition: ${imagePreviewModal.isDragging ? 'none' : 'transform 0.14s ease-out'};`"
+                 class="max-h-[84vh] max-w-[92vw] w-auto h-auto object-contain rounded-lg shadow-[0_20px_50px_rgba(0,0,0,0.85)] bg-white p-1">
         </div>
 
         <!-- Bottom Hint -->
         <div class="shrink-0 py-1.5 px-4 bg-slate-900/90 border-t border-slate-800 text-center text-[11px] text-slate-400">
-            Scroll mouse / geser slider / klik ganda pada foto untuk memperbesar (50% - 400%), lalu seret gambar untuk menggeser.
+            Resolusi Tinggi Asli • Scroll mouse / geser slider / klik ganda pada foto untuk memperbesar (50% - 400%), gunakan tombol putar jika posisi miring.
         </div>
     </div>
 
@@ -254,18 +273,18 @@
             <div class="p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <template x-for="(item, idx) in batchPhotoModal.items" :key="item.uid">
                     <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex flex-col justify-between gap-2.5">
-                        <div class="relative flex items-center justify-center bg-slate-900 rounded-lg p-1.5 border border-slate-800/80 min-h-[140px]">
-                            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-950/85 text-[10px] font-mono font-bold text-slate-300 border border-slate-700"
+                        <div class="relative flex items-center justify-center photo-realistic-frame rounded-lg p-2 border border-slate-700/80 min-h-[160px]">
+                            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-950/90 text-[10px] font-mono font-bold text-slate-200 border border-slate-700 shadow"
                                   x-text="'#' + (idx + 1)"></span>
                             <button @click="removeBatchPhotoItem(idx)"
                                     title="Hapus foto ini"
-                                    class="absolute top-1.5 right-1.5 p-1 rounded bg-rose-950/90 hover:bg-rose-800 text-rose-200 border border-rose-700/60 transition">
+                                    class="absolute top-1.5 right-1.5 p-1 rounded bg-rose-950/90 hover:bg-rose-800 text-rose-200 border border-rose-700/60 transition shadow">
                                 <i data-lucide="trash-2" class="w-3 h-3"></i>
                             </button>
                             <img :src="item.dataUrl"
-                                 alt="Surat Jalan"
+                                 alt="Surat Jalan Asli"
                                  @click="openImagePreview(item.dataUrl, 'Surat Jalan #' + (idx + 1))"
-                                 class="max-h-44 w-auto h-auto object-contain rounded cursor-zoom-in">
+                                 class="max-h-52 w-auto h-auto object-contain rounded bg-white p-0.5 shadow-lg cursor-zoom-in">
                         </div>
 
                         <div class="space-y-1.5">
@@ -406,16 +425,18 @@
                                             <span class="text-slate-400 block text-[11px]" x-show="r.note" x-text="r.note"></span>
                                         </td>
                                         <td class="py-2 px-2.5">
-                                            <div class="space-y-1.5">
+                                            <div class="space-y-2">
                                                 <template x-for="(tr, tIdx) in getRowTrips(r)" :key="tIdx">
-                                                    <div class="flex items-center gap-2 bg-slate-950/90 border border-slate-800 rounded-lg p-1.5">
+                                                    <div class="flex items-center gap-2.5 bg-slate-950/90 border border-slate-800 rounded-lg p-2">
                                                         <template x-if="tr.photo">
-                                                            <img :src="tr.photo"
-                                                                 alt="Surat Jalan"
-                                                                 @click="openImagePreview(tr.photo, (r.plateNumber || r.driverName || 'Armada') + ' • Rit #' + (tIdx + 1) + ' (Index ' + formatNumber(tr.index) + ')')"
-                                                                 class="h-11 w-11 object-cover rounded border border-slate-700 cursor-zoom-in hover:border-emerald-400 transition shrink-0">
+                                                            <div class="photo-realistic-frame p-1 rounded-lg border border-slate-700/80 shrink-0">
+                                                                <img :src="tr.photo"
+                                                                     alt="Surat Jalan Asli"
+                                                                     @click="openImagePreview(tr.photo, (r.plateNumber || r.driverName || 'Armada') + ' • Rit #' + (tIdx + 1) + ' (Index ' + formatNumber(tr.index) + ')')"
+                                                                     class="max-h-20 max-w-[96px] w-auto h-auto object-contain rounded bg-white p-0.5 cursor-zoom-in hover:scale-105 transition-transform">
+                                                            </div>
                                                         </template>
-                                                        <div x-show="!tr.photo" class="h-11 w-11 rounded bg-slate-900 border border-slate-800 flex items-center justify-center text-[10px] text-slate-600 shrink-0">
+                                                        <div x-show="!tr.photo" class="h-14 w-16 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center text-[10px] text-slate-600 shrink-0">
                                                             No Foto
                                                         </div>
                                                         <div class="text-[11px] leading-snug">
@@ -1165,7 +1186,7 @@
                             <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                                 <th class="py-2.5 px-2.5 text-center w-9">#</th>
                                 <th class="py-2.5 px-3 min-w-[205px]">No. Plat, Supir &amp; Armada</th>
-                                <th class="py-2.5 px-3 min-w-[560px]">Surat Jalan &amp; Rincian Index Per Rit (Sesuai Foto)</th>
+                                <th class="py-2.5 px-3 min-w-[590px]">Surat Jalan &amp; Rincian Index Per Rit (Sesuai Foto)</th>
                                 <th class="py-2.5 px-2 text-center w-16">Mobil</th>
                                 <th class="py-2.5 px-2 text-center w-20">Total Rit</th>
                                 <th class="py-2.5 px-2 text-center w-24">Total Index</th>
@@ -1213,41 +1234,47 @@
 
                                     <!-- Surat Jalan & Rincian Index Per Rit (1 Kartu per Foto / Rit) -->
                                     <td class="py-2.5 px-3">
-                                        <div class="space-y-2">
+                                        <div class="space-y-2.5">
                                             <template x-for="(trip, tIdx) in getRowTrips(row)" :key="trip.uid">
-                                                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-slate-950/90 border border-slate-800 hover:border-slate-700 rounded-xl p-2 transition">
+                                                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 bg-slate-950/90 border border-slate-800 hover:border-slate-700 rounded-xl p-2.5 transition">
                                                     <!-- Nomor Rit -->
                                                     <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-[10px] font-bold text-slate-300 shrink-0"
                                                           x-text="'Rit #' + (tIdx + 1)"></span>
 
-                                                    <!-- Thumbnail Foto Nota / Upload Per Rit -->
+                                                    <!-- Pratinjau Foto Nota Asli (Proporsi Asli & Jernih Tanpa Terpotong) -->
                                                     <div class="shrink-0">
                                                         <template x-if="trip.photo">
-                                                            <div class="relative group">
+                                                            <div class="relative group photo-realistic-frame p-1.5 rounded-xl border border-slate-700/90 hover:border-emerald-400/80 transition">
                                                                 <img :src="trip.photo"
-                                                                     alt="Surat Jalan"
+                                                                     alt="Surat Jalan Asli"
                                                                      @click="openImagePreview(trip.photo, (row.plateNumber || row.driverName || 'Armada #' + (idx + 1)) + ' • Rit #' + (tIdx + 1) + ' (' + getMaterialNameFromList(materials, trip.materialId) + ' • Index ' + formatNumber(trip.index) + ')')"
-                                                                     class="h-12 w-12 object-cover rounded-lg border border-slate-700 cursor-zoom-in hover:border-emerald-400 transition">
+                                                                     class="max-h-24 max-w-[116px] w-auto h-auto object-contain rounded-lg bg-white p-0.5 shadow-md cursor-zoom-in group-hover:scale-[1.03] transition-transform">
+                                                                <!-- Zoom Indicator Badge -->
+                                                                <button @click.stop="openImagePreview(trip.photo, (row.plateNumber || row.driverName || 'Armada #' + (idx + 1)) + ' • Rit #' + (tIdx + 1) + ' (' + getMaterialNameFromList(materials, trip.materialId) + ' • Index ' + formatNumber(trip.index) + ')')"
+                                                                        title="Perbesar Foto Surat Jalan"
+                                                                        class="absolute bottom-1 right-1 p-1 rounded-md bg-slate-950/85 hover:bg-emerald-500 text-slate-200 hover:text-slate-950 border border-slate-700 shadow opacity-90 group-hover:opacity-100 transition cursor-pointer">
+                                                                    <i data-lucide="maximize-2" class="w-2.5 h-2.5"></i>
+                                                                </button>
                                                                 <!-- AI Re-Scan Button on Thumbnail -->
                                                                 <button @click.stop="scanTripPhotoWithAI(row, tIdx)"
                                                                         :disabled="trip.aiScanning"
                                                                         title="Baca ulang Nama Supir, Plat & Index dari foto dengan AI"
-                                                                        class="absolute -bottom-1.5 -left-1.5 px-1 py-0.5 rounded bg-purple-600 hover:bg-purple-500 text-white flex items-center gap-0.5 text-[9px] font-bold shadow cursor-pointer transition">
+                                                                        class="absolute -bottom-1.5 -left-1.5 px-1.5 py-0.5 rounded-md bg-purple-600 hover:bg-purple-500 text-white flex items-center gap-0.5 text-[9px] font-bold shadow-lg cursor-pointer transition">
                                                                     <i data-lucide="sparkles" class="w-2.5 h-2.5"></i>
                                                                     <span x-text="trip.aiScanning ? '...' : 'AI'"></span>
                                                                 </button>
                                                                 <button @click.stop="removeTripPhoto(row, tIdx)"
                                                                         title="Hapus foto surat jalan ini"
-                                                                        class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 text-white flex items-center justify-center text-[10px] opacity-0 group-hover:opacity-100 transition shadow cursor-pointer">
+                                                                        class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center text-[10px] opacity-0 group-hover:opacity-100 transition shadow-lg cursor-pointer">
                                                                     ×
                                                                 </button>
                                                             </div>
                                                         </template>
                                                         <template x-if="!trip.photo">
-                                                            <label class="h-12 w-12 rounded-lg bg-slate-900 hover:bg-slate-800 border border-dashed border-slate-700 hover:border-sky-400 flex flex-col items-center justify-center text-sky-400 cursor-pointer transition"
+                                                            <label class="h-16 w-20 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-dashed border-slate-700 hover:border-sky-400 flex flex-col items-center justify-center text-sky-400 cursor-pointer transition"
                                                                    title="Unggah foto surat jalan untuk Rit ini">
                                                                 <i data-lucide="camera" class="w-4 h-4"></i>
-                                                                <span class="text-[9px] font-semibold mt-0.5">Foto</span>
+                                                                <span class="text-[9px] font-semibold mt-1">Foto Nota</span>
                                                                 <input type="file" accept="image/*" @change="handleTripPhotoUpload($event, idx, tIdx)" class="hidden">
                                                             </label>
                                                         </template>
@@ -1401,26 +1428,57 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <template x-for="(mat, mIdx) in materials" :key="mat.id">
-                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-lg">
-                        <div class="space-y-3">
+                    <div class="relative overflow-hidden bg-slate-900 border border-slate-700/80 rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-xl group transition-all duration-300 hover:border-amber-400/60">
+                        <!-- Real Photographic Background Layer based on Material Category or Custom Photo -->
+                        <img :src="getMaterialBackgroundUrl(mat)"
+                             :alt="mat.name"
+                             @error="handleMaterialBgError($event, mat)"
+                             class="absolute inset-0 w-full h-full object-cover object-center opacity-50 group-hover:scale-105 group-hover:opacity-60 transition-all duration-500 pointer-events-none select-none">
+                        <!-- Dark Gradient Overlay for High Readability -->
+                        <div class="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/85 to-slate-950/95 pointer-events-none"></div>
+
+                        <div class="relative z-10 space-y-3">
                             <div class="flex items-center justify-between gap-2">
                                 <input type="text"
                                        x-model="mat.name"
                                        @input="saveState()"
                                        placeholder="Nama Material..."
-                                       class="bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-lg px-3 py-1.5 text-sm font-bold text-white focus:outline-none w-full">
+                                       class="bg-slate-950/85 backdrop-blur-sm border border-slate-700 focus:border-amber-400 rounded-lg px-3 py-1.5 text-sm font-bold text-white focus:outline-none w-full">
                                 <button @click="removeMaterial(mIdx)"
                                         title="Hapus material"
-                                        class="p-2 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800/50 transition cursor-pointer">
+                                        class="p-2 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800/60 transition cursor-pointer">
                                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                                 </button>
                             </div>
 
+                            <!-- Category Badge Indicator & Custom Background Upload -->
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-slate-950/85 text-amber-300 border border-amber-500/30 backdrop-blur-sm">
+                                    <i data-lucide="layers" class="w-3 h-3 text-amber-400"></i>
+                                    <span x-text="getMaterialCategoryLabel(mat)"></span>
+                                </span>
+
+                                <div class="flex items-center gap-1">
+                                    <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-950/85 hover:bg-slate-800 text-sky-300 border border-sky-500/30 cursor-pointer transition backdrop-blur-sm"
+                                           title="Ganti gambar background dengan foto material Anda sendiri">
+                                        <i data-lucide="camera" class="w-3 h-3"></i>
+                                        <span>Ganti Foto</span>
+                                        <input type="file" accept="image/*" @change="handleMaterialCustomBgUpload($event, mat)" class="hidden">
+                                    </label>
+                                    <button x-show="mat.customBgPhoto"
+                                            @click="removeMaterialCustomBg(mat)"
+                                            title="Kembalikan gambar otomatis sesuai kategori"
+                                            class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-950/85 hover:bg-rose-900 text-rose-300 border border-rose-500/30 cursor-pointer transition">
+                                        Reset
+                                    </button>
+                                </div>
+                            </div>
+
                             <div>
-                                <label class="block text-[11px] font-semibold text-slate-400 mb-1">Basis Perhitungan Margin:</label>
+                                <label class="block text-[11px] font-semibold text-slate-300 mb-1">Basis Perhitungan Margin:</label>
                                 <select x-model="mat.basis"
                                         @change="saveState()"
-                                        class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-semibold text-amber-300 focus:outline-none focus:border-amber-400">
+                                        class="w-full bg-slate-950/85 backdrop-blur-sm border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-semibold text-amber-300 focus:outline-none focus:border-amber-400">
                                     <option value="rit">Per Rit (Selisih ÷ Index)</option>
                                     <option value="index">Per Index / m³ (Selisih Langsung)</option>
                                 </select>
@@ -1428,38 +1486,38 @@
 
                             <div class="grid grid-cols-2 gap-2.5">
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-400 mb-1">Harga Ambil</label>
+                                    <label class="block text-[11px] font-semibold text-slate-300 mb-1">Harga Ambil</label>
                                     <input type="text"
                                            inputmode="numeric"
                                            :value="formatRupiahInput(mat.hargaAmbil)"
                                            @input="updateRupiahField(mat, 'hargaAmbil', $event)"
-                                           class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 font-mono text-xs sm:text-sm font-semibold text-white focus:outline-none">
+                                           class="w-full bg-slate-950/85 backdrop-blur-sm border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 font-mono text-xs sm:text-sm font-semibold text-white focus:outline-none">
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-semibold text-slate-400 mb-1">Harga Jual</label>
+                                    <label class="block text-[11px] font-semibold text-slate-300 mb-1">Harga Jual</label>
                                     <input type="text"
                                            inputmode="numeric"
                                            :value="formatRupiahInput(mat.hargaJual)"
                                            @input="updateRupiahField(mat, 'hargaJual', $event)"
-                                           class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-400 rounded-lg px-2.5 py-1.5 font-mono text-xs sm:text-sm font-semibold text-emerald-300 focus:outline-none">
+                                           class="w-full bg-slate-950/85 backdrop-blur-sm border border-slate-700 focus:border-emerald-400 rounded-lg px-2.5 py-1.5 font-mono text-xs sm:text-sm font-semibold text-emerald-300 focus:outline-none">
                                 </div>
                             </div>
 
-                            <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 flex items-center justify-between">
-                                <span class="text-xs text-slate-400">Selisih / Margin Dasar:</span>
+                            <div class="bg-slate-950/85 backdrop-blur-sm border border-slate-800 rounded-lg p-3 flex items-center justify-between">
+                                <span class="text-xs text-slate-300">Selisih / Margin Dasar:</span>
                                 <span class="font-mono text-sm font-bold"
                                       :class="calcMaterialDiff(mat) >= 0 ? 'text-emerald-400' : 'text-rose-400'"
                                       x-text="formatRupiah(calcMaterialDiff(mat))"></span>
                             </div>
                         </div>
 
-                        <div class="pt-3 border-t border-slate-800 flex flex-wrap gap-2">
+                        <div class="relative z-10 pt-3 border-t border-slate-800/80 flex flex-wrap gap-2">
                             <button @click="applyMaterialToMatchingRows(mat)"
-                                    class="flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition cursor-pointer">
+                                    class="flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900/90 hover:bg-slate-800 text-amber-300 border border-slate-700 transition cursor-pointer">
                                 Update Baris Terkait
                             </button>
                             <button @click="applyMaterialToAllRows(mat)"
-                                    class="flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition cursor-pointer">
+                                    class="flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition cursor-pointer">
                                 Terapkan Semua Baris
                             </button>
                         </div>
@@ -1710,7 +1768,7 @@
                                                     <img :src="getPaymentStatus(rec, 'investor').proofPhoto"
                                                          alt="Bukti Transfer Investor"
                                                          @click="openImagePreview(getPaymentStatus(rec, 'investor').proofPhoto, 'Bukti Bayar Investor - ' + formatFullDateID(rec.date))"
-                                                         class="h-8 w-auto max-w-[54px] object-contain rounded cursor-zoom-in border border-slate-700 hover:border-emerald-400">
+                                                         class="h-10 w-auto max-w-[68px] object-contain rounded bg-white p-0.5 cursor-zoom-in border border-slate-700 hover:border-emerald-400">
                                                     <button @click="openImagePreview(getPaymentStatus(rec, 'investor').proofPhoto, 'Bukti Bayar Investor - ' + formatFullDateID(rec.date))"
                                                             class="text-[10px] font-semibold text-emerald-300 hover:underline cursor-pointer">
                                                         Lihat Bukti
@@ -2052,6 +2110,7 @@
                     src: '',
                     title: '',
                     zoom: 1,
+                    rotation: 0,
                     panX: 0,
                     panY: 0,
                     isDragging: false,
@@ -2516,7 +2575,6 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                             this.showToast('Foto dipindai AI, tulisan nama supir/plat tidak terdeteksi', 'info');
                         }
 
-                        // Otomatis gabungkan jika nama supir atau plat nomor yang terbaca sama dengan baris lain
                         if (detectedDriver || detectedPlate) {
                             this.onArmadaIdentityBlur(row);
                         }
@@ -2803,71 +2861,6 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                     }
                 },
 
-                // Upload foto langsung untuk Rit tertentu pada armada
-                async handleTripPhotoUpload(event, rowIdx, tripIdx) {
-                    const file = event.target.files?.[0];
-                    if (!file) return;
-
-                    const row = this.rows[rowIdx];
-                    if (!row) return;
-                    const trips = this.getRowTrips(row);
-                    if (!trips[tripIdx]) return;
-
-                    try {
-                        const result = await this.compressImageFile(file);
-                        trips[tripIdx].photo = result.dataUrl;
-                        this.syncRowSummaryFromTrips(row);
-                        this.rows = [...this.rows];
-                        this.saveState();
-                        this.showToast(`Foto surat jalan Rit #${tripIdx + 1} berhasil dilampirkan`);
-                    } catch (err) {
-                        this.showToast(err.message || 'Gagal mengunggah gambar', 'info');
-                    } finally {
-                        event.target.value = '';
-                    }
-                },
-
-                // Single or multiple photo upload directly on a vehicle row (each photo = 1 trip slot with its own index)
-                async handlePhotoUpload(event, rowIdx) {
-                    const files = Array.from(event.target.files || []);
-                    if (files.length === 0) return;
-
-                    const row = this.rows[rowIdx];
-                    if (!row) return;
-
-                    try {
-                        const trips = this.getRowTrips(row);
-                        for (const file of files) {
-                            const result = await this.compressImageFile(file);
-                            const emptySlot = trips.find(t => !t.photo);
-                            if (emptySlot) {
-                                emptySlot.photo = result.dataUrl;
-                            } else {
-                                const lastTrip = trips[trips.length - 1] || {
-                                    materialId: row.materialId || 'mat-pasir',
-                                    index: 8,
-                                    marginPerIndex: 5000
-                                };
-                                trips.push({
-                                    uid: 'tr-' + Date.now() + '-' + Math.random(),
-                                    materialId: lastTrip.materialId || '',
-                                    index: this.parseDecimal(lastTrip.index) || 8,
-                                    marginPerIndex: Number(lastTrip.marginPerIndex) || 0,
-                                    photo: result.dataUrl
-                                });
-                            }
-                        }
-                        this.syncRowSummaryFromTrips(row);
-                        this.rows = [...this.rows];
-                        this.saveState();
-                        this.showToast(`${files.length} foto surat jalan ditambahkan ke armada #${rowIdx + 1}`);
-                    } catch (err) {
-                        this.showToast(err.message || 'Gagal mengunggah gambar', 'info');
-                    } finally {
-                        event.target.value = '';
-                    }
-                },
-
                 async removeInvestorProof(dateStr) {
                     const idx = this.dailyRecords.findIndex(r => r.date === dateStr);
                     if (idx < 0) return;
@@ -2948,211 +2941,87 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                     return found ? found.name : 'Manual';
                 },
 
-                isPasirPrintRow(row) {
-                    if (!row) return false;
-                    const matName = this.getMaterialNameFromList(this.printData?.materials || this.materials, row.materialId);
-                    return String(row.materialId || '').toLowerCase().includes('pasir') ||
-                           String(matName || '').toLowerCase().includes('pasir');
+                getMaterialCategoryLabel(mat) {
+                    const name = String(mat?.name || '').toLowerCase();
+                    if (name.includes('pasir') || name.includes('sand')) return 'Kategori: Pasir';
+                    if (name.includes('lime') || name.includes('limb') || name.includes('kapur')) return 'Kategori: Limestone / Batu Kapur';
+                    if (name.includes('split') || name.includes('screening') || name.includes('pecah')) return 'Kategori: Batu Split / Pecah';
+                    if (name.includes('boulder') || name.includes('kali') || name.includes('belah') || name.includes('batu')) return 'Kategori: Batu Alam / Belah';
+                    if (name.includes('sirtu') || name.includes('kerikil') || name.includes('gravel') || name.includes('base')) return 'Kategori: Sirtu / Agregat';
+                    if (name.includes('tanah') || name.includes('urug') || name.includes('soil')) return 'Kategori: Tanah Urug';
+                    return 'Kategori: Material Tambang';
                 },
 
-                parseDecimal(val) {
-                    if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
-                    if (val === null || val === undefined || val === '') return 0;
-                    const normalized = String(val).trim().replace(/\s+/g, '').replace(',', '.');
-                    const num = parseFloat(normalized);
-                    return Number.isFinite(num) ? num : 0;
+                getMaterialBackgroundUrl(mat) {
+                    if (mat && mat.customBgPhoto) {
+                        return mat.customBgPhoto;
+                    }
+                    const name = String(mat?.name || '').toLowerCase();
+                    // Foto fotografi asli yang akurat sesuai jenis material tambang & konstruksi
+                    if (name.includes('pasir') || name.includes('sand')) {
+                        // Tumpukan / hamparan pasir tambang asli
+                        return 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80';
+                    }
+                    if (name.includes('lime') || name.includes('limb') || name.includes('kapur')) {
+                        // Tebing & bongkahan batu kapur putih (Limestone quarry)
+                        return 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=900&q=80';
+                    }
+                    if (name.includes('split') || name.includes('screening') || name.includes('pecah')) {
+                        // Tumpukan batu split / batu pecah abu-abu konstruksi
+                        return 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=900&q=80';
+                    }
+                    if (name.includes('sirtu') || name.includes('kerikil') || name.includes('gravel') || name.includes('base')) {
+                        // Hamparan kerikil / sirtu / agregat
+                        return 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=900&q=80';
+                    }
+                    if (name.includes('tanah') || name.includes('urug') || name.includes('soil')) {
+                        // Galian tanah urug merah / cokelat
+                        return 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=900&q=80';
+                    }
+                    if (name.includes('batu') || name.includes('boulder') || name.includes('kali') || name.includes('belah')) {
+                        // Bongkahan batu kali / batu boulder besar
+                        return 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=900&q=80';
+                    }
+                    // Default foto area tambang / stockpile material konstruksi
+                    return 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=900&q=80';
                 },
 
-                formatDecimalInput(val) {
-                    if (val === null || val === undefined || val === '') return '';
-                    const num = this.parseDecimal(val);
-                    return String(num).replace('.', ',');
+                handleMaterialBgError(event, mat) {
+                    const img = event.target;
+                    if (img && !img.dataset.fallbackApplied) {
+                        img.dataset.fallbackApplied = 'true';
+                        const label = encodeURIComponent(mat?.name || 'Material');
+                        img.src = `https://placehold.co/900x500/0f172a/fbbf24?text=${label}`;
+                    }
                 },
 
-                updateDecimalField(row, fieldName, rawInput) {
-                    const cleaned = String(rawInput || '').replace(/[^0-9.,]/g, '').replace(',', '.');
-                    const parts = cleaned.split('.');
-                    const validStr = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : cleaned;
-                    const num = parseFloat(validStr);
-                    row[fieldName] = Number.isFinite(num) ? num : 0;
+                async handleMaterialCustomBgUpload(event, mat) {
+                    const file = event.target.files?.[0];
+                    if (!file || !mat) return;
+                    try {
+                        const result = await this.compressImageFile(file, 900, 0.8);
+                        mat.customBgPhoto = result.dataUrl;
+                        this.materials = [...this.materials];
+                        this.saveState();
+                        this.showToast(`Foto background "${mat.name}" diperbarui`);
+                    } catch (err) {
+                        this.showToast(err.message || 'Gagal mengunggah foto background', 'info');
+                    } finally {
+                        event.target.value = '';
+                    }
+                },
+
+                removeMaterialCustomBg(mat) {
+                    if (!mat) return;
+                    mat.customBgPhoto = '';
+                    this.materials = [...this.materials];
                     this.saveState();
-                },
-
-                formatRupiahInput(val) {
-                    const num = Math.round(Number(val) || 0);
-                    if (num === 0) return 'Rp 0';
-                    const isNeg = num < 0;
-                    const formatted = new Intl.NumberFormat('id-ID', {
-                        maximumFractionDigits: 0
-                    }).format(Math.abs(num));
-                    return (isNeg ? '-Rp ' : 'Rp ') + formatted;
-                },
-
-                updateRupiahField(targetObj, fieldName, event) {
-                    const raw = String(event.target.value || '');
-                    const isNeg = raw.trim().startsWith('-');
-                    const digitsOnly = raw.replace(/\D/g, '');
-                    const numericVal = digitsOnly ? parseInt(digitsOnly, 10) * (isNeg ? -1 : 1) : 0;
-                    targetObj[fieldName] = numericVal;
-                    event.target.value = this.formatRupiahInput(numericVal);
-                    this.saveState();
-                },
-
-                calcMarginPerRit(row) {
-                    const idx = this.parseDecimal(row.index);
-                    const margin = Number(row.marginPerIndex) || 0;
-                    return idx * margin;
-                },
-
-                calcRowTotal(row) {
-                    const mobil = Number(row.mobil) || 0;
-                    const rit = this.parseDecimal(row.rit);
-                    return mobil * rit * this.calcMarginPerRit(row);
-                },
-
-                // Normalisasi kunci identitas armada (Plat Nomor & Nama Supir)
-                normalizePlateKey(plate) {
-                    return String(plate || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-                },
-
-                normalizeDriverKey(driver) {
-                    return String(driver || '').toLowerCase().trim().replace(/\s+/g, ' ');
-                },
-
-                // Mengelompokkan baris berdasarkan kesamaan Plat Nomor ATAU Nama Supir (Union-Find / Connected Components)
-                getArmadaClusterMap() {
-                    const n = this.rows.length;
-                    const parent = Array.from({ length: n }, (_, i) => i);
-                    const find = (x) => {
-                        while (parent[x] !== x) {
-                            parent[x] = parent[parent[x]];
-                            x = parent[x];
-                        }
-                        return x;
-                    };
-                    const union = (a, b) => {
-                        const ra = find(a);
-                        const rb = find(b);
-                        if (ra !== rb) parent[rb] = ra;
-                    };
-
-                    const plateFirstIdx = new Map();
-                    const driverFirstIdx = new Map();
-
-                    for (let i = 0; i < n; i++) {
-                        const pKey = this.normalizePlateKey(this.rows[i].plateNumber);
-                        const dKey = this.normalizeDriverKey(this.rows[i].driverName);
-
-                        if (pKey) {
-                            if (plateFirstIdx.has(pKey)) {
-                                union(plateFirstIdx.get(pKey), i);
-                            } else {
-                                plateFirstIdx.set(pKey, i);
-                            }
-                        }
-
-                        if (dKey) {
-                            if (driverFirstIdx.has(dKey)) {
-                                union(driverFirstIdx.get(dKey), i);
-                            } else {
-                                driverFirstIdx.set(dKey, i);
-                            }
-                        }
-                    }
-
-                    const clusters = new Map();
-                    for (let i = 0; i < n; i++) {
-                        const root = find(i);
-                        if (!clusters.has(root)) clusters.set(root, []);
-                        clusters.get(root).push(i);
-                    }
-                    return { parent, find, clusters };
-                },
-
-                isRowSameArmada(row, rowIdx) {
-                    if (!row) return false;
-                    const pKey = this.normalizePlateKey(row.plateNumber);
-                    const dKey = this.normalizeDriverKey(row.driverName);
-                    if (!pKey && !dKey) return false;
-                    const { find, clusters } = this.getArmadaClusterMap();
-                    const root = find(rowIdx);
-                    const group = clusters.get(root) || [];
-                    return group.length > 1;
-                },
-
-                // Image Compression & Lightbox Zoom/Pan Controls
-                compressImageFile(file) {
-                    return new Promise((resolve, reject) => {
-                        if (!file || !file.type.startsWith('image/')) {
-                            reject(new Error('File harus berupa gambar'));
-                            return;
-                        }
-                        const reader = new FileReader();
-                        reader.onload = (e) => {
-                            const img = new Image();
-                            img.onload = () => {
-                                const maxDim = 640;
-                                let w = img.width;
-                                let h = img.height;
-                                if (w > maxDim || h > maxDim) {
-                                    if (w > h) {
-                                        h = Math.round((h * maxDim) / w);
-                                        w = maxDim;
-                                    } else {
-                                        w = Math.round((w * maxDim) / h);
-                                        h = maxDim;
-                                    }
-                                }
-                                const canvas = document.createElement('canvas');
-                                canvas.width = w;
-                                canvas.height = h;
-                                const ctx = canvas.getContext('2d');
-                                ctx.drawImage(img, 0, 0, w, h);
-                                const dataUrl = canvas.toDataURL('image/jpeg', 0.62);
-                                resolve({ dataUrl, dimensions: `${w}×${h}` });
-                            };
-                            img.onerror = () => reject(new Error('Gagal memproses gambar'));
-                            img.src = e.target.result;
-                        };
-                        reader.onerror = () => reject(new Error('Gagal membaca file gambar'));
-                        reader.readAsDataURL(file);
-                    });
-                },
-
-                openImagePreview(src, title = 'Foto Surat Jalan') {
-                    if (!src) return;
-                    this.imagePreviewModal = {
-                        show: true,
-                        src,
-                        title,
-                        zoom: 1,
-                        panX: 0,
-                        panY: 0,
-                        isDragging: false,
-                        dragStartX: 0,
-                        dragStartY: 0
-                    };
-                    this.$nextTick(() => {
-                        if (window.lucide) lucide.createIcons();
-                    });
-                },
-
-                closeImagePreview() {
-                    this.imagePreviewModal.show = false;
-                    this.imagePreviewModal.isDragging = false;
-                },
-
-                adjustPreviewZoom(delta) {
-                    const next = Math.min(4, Math.max(0.5, Number(((this.imagePreviewModal.zoom || 1) + delta).toFixed(2))));
-                    this.imagePreviewModal.zoom = next;
-                    if (next <= 1) {
-                        this.imagePreviewModal.panX = 0;
-                        this.imagePreviewModal.panY = 0;
-                    }
+                    this.showToast(`Background "${mat.name}" dikembalikan sesuai kategori`, 'info');
                 },
 
                 resetPreviewZoom() {
                     this.imagePreviewModal.zoom = 1;
+                    this.imagePreviewModal.rotation = 0;
                     this.imagePreviewModal.panX = 0;
                     this.imagePreviewModal.panY = 0;
                 },
@@ -3202,7 +3071,7 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                     this.imagePreviewModal.panY = t.clientY - this.imagePreviewModal.dragStartY;
                 },
 
-                // Batch Multi-Photo Upload Modal Handlers (dengan deteksi AI otomatis untuk Nama Supir, Plat & Index)
+                // Batch Multi-Photo Upload Modal Handlers
                 async handleBatchPhotoFiles(event) {
                     const files = Array.from(event.target.files || []);
                     if (files.length === 0) return;
@@ -3233,7 +3102,6 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                             if (window.lucide) lucide.createIcons();
                         });
 
-                        // Jalankan pembacaan AI untuk tiap foto yang baru diunggah
                         this.showToast(`AI sedang membaca nama supir & plat dari ${newItems.length} foto...`);
                         for (const item of newItems) {
                             this.aiScanningCount++;
@@ -3250,7 +3118,6 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                                     if (mMatId) item.detectedMaterialId = mMatId;
                                     if (dIndex > 0) item.detectedIndex = dIndex;
 
-                                    // Cocokkan otomatis ke baris armada yang sudah punya nama supir / plat sama
                                     const dKey = this.normalizeDriverKey(dDriver);
                                     const pKey = this.normalizePlateKey(dPlate);
                                     if (dKey || pKey) {
@@ -3444,7 +3311,6 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                     return count;
                 },
 
-                // Saat selesai mengetik plat/supir (blur / Enter): otomatis gabungkan menjadi 1 armada saja jika nama supir atau plat sama
                 onArmadaIdentityBlur(targetRow) {
                     const pKey = this.normalizePlateKey(targetRow.plateNumber);
                     const dKey = this.normalizeDriverKey(targetRow.driverName);
@@ -3468,7 +3334,6 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                     }
                 },
 
-                // Gabungkan baris yang memiliki Nama Supir atau Plat Nomor sama menjadi 1 baris armada (mempertahankan index & foto tiap Rit)
                 mergeDuplicateArmadaRows(showNotification = true) {
                     const { clusters } = this.getArmadaClusterMap();
                     const mergedRows = [];
@@ -3588,7 +3453,6 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                     const dailyTotal = this.totals.grandTotalMargin || 0;
                     const days = Number(this.workingDays) || 25;
 
-                    // Bagian Investor 50% dengan batas maksimal (mentok) Rp 500.000/hari, sisanya untuk Pekerja
                     const investorDaily = Math.min(dailyTotal * 0.5, 500000);
                     const pekerjaTotalDaily = Math.max(dailyTotal - investorDaily, 0);
                     const pekerja1Daily = pekerjaTotalDaily * 0.5;
@@ -4257,6 +4121,189 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                     document.body.removeChild(link);
                     URL.revokeObjectURL(url);
                     this.showToast('Backup JSON diunduh');
+                },
+
+                parseDecimal(val) {
+                    if (typeof val === 'number') {
+                        return Number.isFinite(val) ? val : 0;
+                    }
+                    if (val === null || val === undefined || val === '') return 0;
+                    const str = String(val).trim().replace(',', '.');
+                    const parsed = parseFloat(str);
+                    return Number.isFinite(parsed) ? parsed : 0;
+                },
+
+                formatDecimalInput(val) {
+                    const num = this.parseDecimal(val);
+                    if (num === 0) return '0';
+                    return String(num);
+                },
+
+                formatRupiahInput(val) {
+                    const num = Number(val) || 0;
+                    if (num === 0) return '0';
+                    const isNeg = num < 0;
+                    const formatted = Math.abs(Math.round(num)).toLocaleString('id-ID');
+                    return (isNeg ? '-' : '') + formatted;
+                },
+
+                updateRupiahField(targetObj, fieldName, event) {
+                    if (!targetObj || !event) return;
+                    const raw = String(event.target.value || '');
+                    const isNeg = raw.trim().startsWith('-');
+                    const digitsOnly = raw.replace(/\D/g, '');
+                    const numericVal = digitsOnly ? parseInt(digitsOnly, 10) * (isNeg ? -1 : 1) : 0;
+                    targetObj[fieldName] = numericVal;
+                    event.target.value = this.formatRupiahInput(numericVal);
+                    this.saveState();
+                },
+
+                normalizePlateKey(plate) {
+                    return String(plate || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+                },
+
+                normalizeDriverKey(driver) {
+                    return String(driver || '').toLowerCase().trim().replace(/\s+/g, ' ');
+                },
+
+                getArmadaClusterMap() {
+                    const n = this.rows.length;
+                    const parent = Array.from({ length: n }, (_, i) => i);
+                    const find = (x) => {
+                        while (parent[x] !== x) {
+                            parent[x] = parent[parent[x]];
+                            x = parent[x];
+                        }
+                        return x;
+                    };
+                    const union = (a, b) => {
+                        const ra = find(a);
+                        const rb = find(b);
+                        if (ra !== rb) parent[rb] = ra;
+                    };
+
+                    const plateIndex = new Map();
+                    const driverIndex = new Map();
+
+                    this.rows.forEach((r, idx) => {
+                        const pKey = this.normalizePlateKey(r?.plateNumber);
+                        const dKey = this.normalizeDriverKey(r?.driverName);
+                        if (pKey) {
+                            if (plateIndex.has(pKey)) {
+                                union(plateIndex.get(pKey), idx);
+                            } else {
+                                plateIndex.set(pKey, idx);
+                            }
+                        }
+                        if (dKey) {
+                            if (driverIndex.has(dKey)) {
+                                union(driverIndex.get(dKey), idx);
+                            } else {
+                                driverIndex.set(dKey, idx);
+                            }
+                        }
+                    });
+
+                    const clusters = new Map();
+                    for (let i = 0; i < n; i++) {
+                        const root = find(i);
+                        if (!clusters.has(root)) clusters.set(root, []);
+                        clusters.get(root).push(i);
+                    }
+                    return { clusters };
+                },
+
+                isRowSameArmada(row, rowIdx) {
+                    if (!row) return false;
+                    const pKey = this.normalizePlateKey(row.plateNumber);
+                    const dKey = this.normalizeDriverKey(row.driverName);
+                    if (!pKey && !dKey) return false;
+                    return this.rows.some((other, idx) => {
+                        if (idx === rowIdx) return false;
+                        const oP = this.normalizePlateKey(other?.plateNumber);
+                        const oD = this.normalizeDriverKey(other?.driverName);
+                        return (pKey && oP === pKey) || (dKey && oD === dKey);
+                    });
+                },
+
+                openImagePreview(src, title = 'Foto Surat Jalan') {
+                    if (!src) return;
+                    this.imagePreviewModal = {
+                        show: true,
+                        src,
+                        title,
+                        zoom: 1,
+                        rotation: 0,
+                        panX: 0,
+                        panY: 0,
+                        isDragging: false,
+                        dragStartX: 0,
+                        dragStartY: 0
+                    };
+                    this.$nextTick(() => {
+                        if (window.lucide) lucide.createIcons();
+                    });
+                },
+
+                closeImagePreview() {
+                    this.imagePreviewModal.show = false;
+                    this.imagePreviewModal.src = '';
+                    this.resetPreviewZoom();
+                },
+
+                adjustPreviewZoom(delta) {
+                    const current = Number(this.imagePreviewModal.zoom) || 1;
+                    const next = Math.min(4, Math.max(0.5, Number((current + delta).toFixed(2))));
+                    this.imagePreviewModal.zoom = next;
+                    if (next <= 1) {
+                        this.imagePreviewModal.panX = 0;
+                        this.imagePreviewModal.panY = 0;
+                    }
+                },
+
+                rotatePreview(deg) {
+                    const current = Number(this.imagePreviewModal.rotation) || 0;
+                    this.imagePreviewModal.rotation = (current + deg) % 360;
+                },
+
+                compressImageFile(file, maxDim = 1400, quality = 0.82) {
+                    return new Promise((resolve, reject) => {
+                        if (!file || !file.type.startsWith('image/')) {
+                            reject(new Error('File harus berupa gambar'));
+                            return;
+                        }
+                        const reader = new FileReader();
+                        reader.onerror = () => reject(new Error('Gagal membaca file gambar'));
+                        reader.onload = (e) => {
+                            const img = new Image();
+                            img.onerror = () => reject(new Error('Format gambar tidak didukung'));
+                            img.onload = () => {
+                                let width = img.width;
+                                let height = img.height;
+                                if (width > maxDim || height > maxDim) {
+                                    if (width >= height) {
+                                        height = Math.round((height * maxDim) / width);
+                                        width = maxDim;
+                                    } else {
+                                        width = Math.round((width * maxDim) / height);
+                                        height = maxDim;
+                                    }
+                                }
+                                const canvas = document.createElement('canvas');
+                                canvas.width = width;
+                                canvas.height = height;
+                                const ctx = canvas.getContext('2d');
+                                ctx.drawImage(img, 0, 0, width, height);
+                                const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                                resolve({
+                                    dataUrl,
+                                    dimensions: `${width}×${height}`
+                                });
+                            };
+                            img.src = e.target.result;
+                        };
+                        reader.readAsDataURL(file);
+                    });
                 },
 
                 importBackupJSON(event) {
