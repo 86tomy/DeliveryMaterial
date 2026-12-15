@@ -605,9 +605,9 @@
                             <td class="border border-slate-400 py-1.5 px-2.5 text-slate-700" x-text="r.note || '-'"></td>
                             <td class="border border-slate-400 py-1.5 px-2 text-center font-mono" x-text="formatNumber(r.mobil)"></td>
                             <td class="border border-slate-400 py-1.5 px-2 text-center font-mono" x-text="formatNumber(r.rit)"></td>
-                            <td class="border border-slate-400 py-1.5 px-2 text-center font-mono" x-text="formatNumber(r.index)"></td>
+                            <td class="border border-slate-400 py-1.5 px-2 text-center font-mono" x-text="isPasirPrintRow(r) ? '-' : formatNumber(r.index)"></td>
                             <td class="border border-slate-400 py-1.5 px-2.5 text-right font-mono font-bold"
-                                x-text="formatNumber((Number(r.mobil) || 0) * (Number(r.rit) || 0) * (Number(r.index) || 0)) + ' m³'"></td>
+                                x-text="isPasirPrintRow(r) ? (formatNumber((Number(r.mobil) || 0) * (parseDecimal(r.rit) || 0)) + ' Rit') : (formatNumber((Number(r.mobil) || 0) * (parseDecimal(r.rit) || 0) * (parseDecimal(r.index) || 0)) + ' m³')"></td>
                         </tr>
                     </template>
                 </tbody>
@@ -635,7 +635,9 @@
                             <p class="text-[11px] font-bold text-slate-900"
                                x-text="'#' + pItem.rowNumber + ' - ' + getMaterialNameFromList(printData.materials, pItem.row.materialId) + (pItem.row.plateNumber ? ' (' + pItem.row.plateNumber + ')' : '') + ' (Nota ' + pItem.photoIndex + ')'"></p>
                             <p class="text-[10px] text-slate-700 font-mono"
-                               x-text="`${formatNumber(pItem.row.rit)} Rit × ${formatNumber(pItem.row.index)} Index = ${formatNumber((Number(pItem.row.mobil)||0)*(Number(pItem.row.rit)||0)*(Number(pItem.row.index)||0))} m³`"></p>
+                               x-text="isPasirPrintRow(pItem.row)
+                                   ? `${formatNumber(pItem.row.rit)} Rit`
+                                   : `${formatNumber(pItem.row.rit)} Rit × ${formatNumber(pItem.row.index)} Index = ${formatNumber((Number(pItem.row.mobil)||0)*(parseDecimal(pItem.row.rit)||0)*(parseDecimal(pItem.row.index)||0))} m³`"></p>
                             <p class="text-[10px] text-slate-500"
                                x-text="formatFullDateID(printData.date) + (pItem.row.driverName ? ' • Supir: ' + pItem.row.driverName : '')"></p>
                         </div>
@@ -2570,6 +2572,13 @@
                     if (!matId || !Array.isArray(matList)) return 'Manual';
                     const found = matList.find(m => m.id === matId);
                     return found ? found.name : 'Manual';
+                },
+
+                isPasirPrintRow(row) {
+                    if (!row) return false;
+                    const matName = this.getMaterialNameFromList(this.printData?.materials || this.materials, row.materialId);
+                    return String(row.materialId || '').toLowerCase().includes('pasir') ||
+                           String(matName || '').toLowerCase().includes('pasir');
                 },
 
                 parseDecimal(val) {
