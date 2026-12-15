@@ -1842,6 +1842,18 @@
                 }
             },
 
+            async uploadPhotoIfNeeded(dataUrl, photoId, dateStr) {
+                if (!this.db || !dataUrl || !dataUrl.startsWith('data:image')) return photoId || '';
+                const finalId = photoId || `${dateStr}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+                this.photoCache.set(finalId, dataUrl);
+                await setDoc(doc(this.db, 'trip_photos', finalId), {
+                    date: dateStr,
+                    dataUrl: dataUrl,
+                    updatedAt: new Date().toISOString()
+                });
+                return finalId;
+            },
+
             async hydrateRecordPhotos(rec) {
                 if (!rec || !Array.isArray(rec.rows)) return rec;
                 const cloned = JSON.parse(JSON.stringify(rec));
@@ -1998,19 +2010,27 @@
 
             async saveWorkspaceDraft(payload) {
                 if (!this.db) return false;
-                // Hapus base64 foto dari draft auto-sync agar ukuran dokumen selalu ringan (< 50KB)
                 const slimPayload = JSON.parse(JSON.stringify(payload));
+                const dateStr = slimPayload.activeDate || 'draft';
+
                 if (Array.isArray(slimPayload.rows)) {
-                    slimPayload.rows.forEach(r => {
+                    for (const r of slimPayload.rows) {
                         r.photo = '';
                         r.photos = [];
                         if (Array.isArray(r.trips)) {
-                            r.trips.forEach(t => {
-                                t.hasLocalPhoto = Boolean(t.photo);
+                            for (const t of r.trips) {
+                                if (t.photo && t.photo.startsWith('data:image')) {
+                                    const refId = await this.uploadPhotoIfNeeded(
+                                        t.photo,
+                                        t.photoRef || `${dateStr}_${t.uid || ('tr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7))}`,
+                                        dateStr
+                                    );
+                                    t.photoRef = refId;
+                                }
                                 t.photo = '';
-                            });
+                            }
                         }
-                    });
+                    }
                 }
                 const docRef = doc(this.db, 'app_settings', 'active_workspace');
                 await setDoc(docRef, {
@@ -3488,7 +3508,6 @@
                     try {
                         let sourceRec = JSON.parse(JSON.stringify(rec));
 
-                        // Pertahankan foto lokal yang sudah ada di memori jika photoRef cocok
                         const localPhotoMap = new Map();
                         this.rows.forEach(r => {
                             if (Array.isArray(r.trips)) {
@@ -3544,48 +3563,6 @@
                         this.$nextTick(() => {
                             if (window.lucide) lucide.createIcons();
                         });
-                    }
-                },
-
-                resetFormForNewDate() {
-                    const def = this.getDefaultData();
-                    this.dailyNote = '';
-                    this.rows = def.rows.map((r, i) => this.normalizeRow(r, i));
-                },
-
-                askCreateNewForActiveDate() {
-                    const targetDate = this.activeDate || this.getTodayLocalISO();
-                    this.confirmModal = {
-                        show: true,
-                        title: 'Buat Baru untuk Tanggal Ini?',
-                        message: `Seluruh baris armada, foto surat jalan, dan catatan pada tanggal ${this.formatFullDateID(targetDate)} akan dikosongkan menjadi form baru yang bersih. Tanggal lain tetap aman.`,
-                        onConfirm: () => {
-                            this.resetFormForNewDate();
-                            this.saveState();
-                            this.$nextTick(() => {
-                                if (window.lucide) lucide.createIcons();
-                            });
-                            this.showToast(`Form baru disiapkan untuk ${this.formatFullDateID(targetDate)}`);
-                        }
-                    };
-                },
-
-                loadRecordToEditor(rec, switchToOperasional = true) {
-                    if (!rec) return;
-                    this.activeDate = rec.date || this.getTodayLocalISO();
-                    this.calendarMonth = this.activeDate.slice(0, 7);
-                    this.dailyNote = rec.dailyNote || '';
-                    if (rec.workingDays) this.workingDays = rec.workingDays;
-                    if (rec.splitLabels) this.splitLabels = JSON.parse(JSON.stringify(rec.splitLabels));
-                    if (Array.isArray(rec.materials) && rec.materials.length > 0) {
-                        this.materials = JSON.parse(JSON.stringify(rec.materials));
-                    }
-                    this.rows = Array.isArray(rec.rows)
-                        ? rec.rows.map((r, i) => this.normalizeRow(r, i))
-                        : [];
-                    if (switchToOperasional) {
-                        this.switchTab('operasional');
-                        this.showToast(`Memuat data ${this.formatFullDateID(this.activeDate)}`);
                     }
                 },
 
@@ -3670,7 +3647,6 @@
                     if (window.FirebaseBridge && this.cloudStatus === 'connected') {
                         try {
                             await window.FirebaseBridge.saveDailyRecord(snapshot);
-                            // Sinkronkan juga draft workspace dengan membawa photoRef agar foto tetap utuh saat refresh
                             await window.FirebaseBridge.saveWorkspaceDraft({
                                 activeDate: this.activeDate,
                                 dailyNote: this.dailyNote,
@@ -3685,6 +3661,189 @@
                         }
                     } else {
                         this.showToast(`Tersimpan lokal (${this.formatFullDateID(this.activeDate)})`, 'info');
+                    }
+                },
+
+                async flushWorkspaceSyncNow() {
+                    if (this.workspaceSyncTimer) {
+                        clearTimeout(this.workspaceSyncTimer);
+                        this.workspaceSyncTimer = null;
+                    }
+                    if (window.FirebaseBridge && this.cloudStatus === 'connected') {
+                        try {
+                            await window.FirebaseBridge.saveWorkspaceDraft({
+                                activeDate: this.activeDate,
+                                dailyNote: this.dailyNote,
+                                workingDays: this.workingDays,
+                                splitLabels: this.splitLabels,
+                                materials: this.materials,
+                                rows: this.rows
+                            });
+                        } catch (e) {}
+                    }
+                },
+
+                saveState() {
+                    if (this.isApplyingRemoteWorkspace || this.batchPhotoModal.show) return;
+                    if (this.workspaceSyncTimer) clearTimeout(this.workspaceSyncTimer);
+                    this.workspaceSyncTimer = setTimeout(() => {
+                        this.flushWorkspaceSyncNow();
+                    }, 350);
+                },
+
+                loadDefaults(syncToCloud = false) {
+                    const def = this.getDefaultData();
+                    this.workingDays = def.workingDays;
+                    this.splitLabels = JSON.parse(JSON.stringify(def.splitLabels));
+                    this.materials = JSON.parse(JSON.stringify(def.materials));
+                    this.rows = def.rows.map((r, i) => this.normalizeRow(r, i));
+                    this.dailyNote = '';
+                    if (syncToCloud) this.saveState();
+                },
+
+                initApp() {
+                    const today = this.getTodayLocalISO();
+                    this.activeDate = today;
+                    this.calendarMonth = today.slice(0, 7);
+                    this.loadDefaults(false);
+                    let hasInitialHydrated = false;
+                    let pendingInitialDraft = null;
+
+                    window.addEventListener('beforeunload', () => {
+                        if (this.workspaceSyncTimer) {
+                            this.flushWorkspaceSyncNow();
+                        }
+                    });
+
+                    const bootFirebase = () => {
+                        if (!window.FirebaseBridge) return;
+                        window.FirebaseBridge.init({
+                            onStatusChange: (status, uid, projectId, errDetail) => {
+                                this.cloudStatus = status;
+                                this.cloudUserId = uid || '';
+                                if (projectId) this.cloudProjectId = projectId;
+                                this.cloudErrorDetail = errDetail || '';
+                                this.$nextTick(() => {
+                                    if (window.lucide) lucide.createIcons();
+                                });
+                            },
+                            onRecordsUpdate: async (recordsList) => {
+                                const existingPhotoMap = new Map();
+                                this.dailyRecords.forEach(existingRec => {
+                                    (existingRec.rows || []).forEach(r => {
+                                        (r.trips || []).forEach(t => {
+                                            if (t.photo && t.photo.startsWith('data:image')) {
+                                                if (t.photoRef) existingPhotoMap.set(t.photoRef, t.photo);
+                                                if (t.uid) existingPhotoMap.set(t.uid, t.photo);
+                                            }
+                                        });
+                                    });
+                                });
+                                this.rows.forEach(r => {
+                                    (r.trips || []).forEach(t => {
+                                        if (t.photo && t.photo.startsWith('data:image')) {
+                                            if (t.photoRef) existingPhotoMap.set(t.photoRef, t.photo);
+                                            if (t.uid) existingPhotoMap.set(t.uid, t.photo);
+                                        }
+                                    });
+                                });
+
+                                this.dailyRecords = recordsList.map(rec => {
+                                    const normRows = Array.isArray(rec.rows)
+                                        ? rec.rows.map((r, i) => {
+                                            const nr = this.normalizeRow(r, i);
+                                            nr.trips.forEach(t => {
+                                                if (!t.photo) {
+                                                    t.photo = (t.photoRef && existingPhotoMap.get(t.photoRef)) ||
+                                                              (t.uid && existingPhotoMap.get(t.uid)) ||
+                                                              '';
+                                                }
+                                            });
+                                            this.syncRowSummaryFromTrips(nr);
+                                            return nr;
+                                        })
+                                        : [];
+                                    return {
+                                        ...rec,
+                                        rows: normRows
+                                    };
+                                });
+
+                                if (!hasInitialHydrated) {
+                                    hasInitialHydrated = true;
+                                    const savedToday = this.dailyRecords.find(r => r.date === this.activeDate);
+                                    if (savedToday) {
+                                        await this.loadRecordToEditor(savedToday, false);
+                                    } else if (pendingInitialDraft) {
+                                        await this.applyDraftPayload(pendingInitialDraft);
+                                    }
+                                }
+
+                                this.$nextTick(() => {
+                                    if (window.lucide) lucide.createIcons();
+                                });
+                            },
+                            onWorkspaceUpdate: async (draft) => {
+                                if (!draft || this.batchPhotoModal.show || this.isApplyingRemoteWorkspace) return;
+                                if (draft.activeDate && draft.activeDate !== this.activeDate) return;
+
+                                if (!hasInitialHydrated) {
+                                    pendingInitialDraft = draft;
+                                }
+
+                                if (this.isCurrentDateSaved && hasInitialHydrated) return;
+
+                                await this.applyDraftPayload(draft);
+                            },
+                            onError: (msg) => {
+                                this.cloudErrorDetail = msg;
+                            }
+                        });
+                    };
+
+                    if (window.FirebaseBridge) {
+                        bootFirebase();
+                    } else {
+                        window.addEventListener('firebase-bridge-ready', bootFirebase, { once: true });
+                    }
+
+                    this.$nextTick(() => {
+                        if (window.lucide) lucide.createIcons();
+                    });
+                },
+
+                async applyDraftPayload(draft) {
+                    if (!draft || this.isApplyingRemoteWorkspace) return;
+                    const localHasPhotos = this.rows.some(r => Array.isArray(r.trips) && r.trips.some(t => Boolean(t.photo)));
+                    const draftHasPhotos = Array.isArray(draft.rows) && draft.rows.some(r =>
+                        (Array.isArray(r.trips) && r.trips.some(t => Boolean(t.photo) || Boolean(t.photoRef))) || Boolean(r.photo)
+                    );
+                    if (localHasPhotos && !draftHasPhotos) return;
+
+                    this.isApplyingRemoteWorkspace = true;
+                    try {
+                        let hydratedDraft = JSON.parse(JSON.stringify(draft));
+                        if (window.FirebaseBridge && this.cloudStatus === 'connected' && Array.isArray(hydratedDraft.rows)) {
+                            try {
+                                hydratedDraft = await window.FirebaseBridge.hydrateRecordPhotos(hydratedDraft);
+                            } catch (e) {}
+                        }
+                        if (hydratedDraft.workingDays) this.workingDays = hydratedDraft.workingDays;
+                        if (hydratedDraft.splitLabels) this.splitLabels = hydratedDraft.splitLabels;
+                        if (Array.isArray(hydratedDraft.materials) && hydratedDraft.materials.length > 0) {
+                            this.materials = hydratedDraft.materials;
+                        }
+                        if (Array.isArray(hydratedDraft.rows) && hydratedDraft.rows.length > 0) {
+                            this.rows = hydratedDraft.rows.map((r, i) => this.normalizeRow(r, i));
+                        }
+                        if (hydratedDraft.dailyNote !== undefined) this.dailyNote = hydratedDraft.dailyNote;
+                    } finally {
+                        setTimeout(() => {
+                            this.isApplyingRemoteWorkspace = false;
+                        }, 150);
+                        this.$nextTick(() => {
+                            if (window.lucide) lucide.createIcons();
+                        });
                     }
                 },
 
