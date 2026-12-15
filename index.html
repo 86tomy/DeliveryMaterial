@@ -2646,21 +2646,32 @@
 
                         totalMobil += m;
                         totalRitase += (m * rit);
-                        totalVolume += (m * rit * idx);
+                        if (!this.isPasirRow(r)) {
+                            totalVolume += (m * rit * idx);
+                        }
                         sumMarginPerRit += mRit;
                         grandTotalMargin += rowTot;
                     }
-
-                    const avgMarginPerRit = totalRitase > 0 ? (grandTotalMargin / totalRitase) : 0;
 
                     return {
                         totalMobil,
                         totalRitase,
                         totalVolume,
                         sumMarginPerRit,
-                        grandTotalMargin,
-                        avgMarginPerRit
+                        grandTotalMargin
                     };
+                },
+
+                isPasirRow(row, matList = null) {
+                    if (!row) return false;
+                    const list = matList || this.materials;
+                    const matName = this.getMaterialNameFromList(list, row.materialId);
+                    return String(row.materialId || '').toLowerCase().includes('pasir') ||
+                           String(matName || '').toLowerCase().includes('pasir');
+                },
+
+                isPasirPrintRow(row) {
+                    return this.isPasirRow(row, this.printData?.materials || this.materials);
                 },
 
                 get profitSplit() {
