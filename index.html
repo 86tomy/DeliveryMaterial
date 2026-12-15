@@ -1716,199 +1716,51 @@
                     </div>
                 </div>
             </section>
+        </div>
 
-            <!-- Tabel Status Pembayaran Per Hari -->
-            <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                        <thead>
-                            <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                                <th class="py-3 px-4">Tanggal &amp; Catatan</th>
-                                <th class="py-3 px-3 text-center text-emerald-400">Investor &amp; Bukti Transfer</th>
-                                <th class="py-3 px-3 text-center text-sky-400">Pekerja 1</th>
-                                <th class="py-3 px-3 text-center text-amber-400">Pekerja 2</th>
-                                <th class="py-3 px-3 text-center">Status Hari</th>
-                                <th class="py-3 px-4 text-center">Aksi Cepat</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-800/80">
-                            <template x-for="rec in paymentFilteredRecords" :key="rec.date">
-                                <tr class="odd:bg-slate-900 even:bg-slate-850/60 hover:bg-slate-800/70 transition-colors">
-                                    <!-- Tanggal & Catatan -->
-                                    <td class="py-3 px-4">
-                                        <span class="font-mono font-bold text-white block" x-text="formatFullDateID(rec.date)"></span>
-                                        <span class="text-xs text-slate-400 block truncate max-w-[200px]" x-text="rec.dailyNote || '-'"></span>
-                                        <span class="font-mono text-[11px] text-emerald-400/90 block mt-0.5"
-                                              x-text="'Total Margin: ' + formatRupiah(rec.totals?.grandTotalMargin || 0)"></span>
-                                    </td>
-
-                                    <!-- Status Pembayaran Investor + Upload Bukti Transfer -->
-                                    <td class="py-3 px-3 text-center">
-                                        <div class="inline-flex flex-col items-center gap-1.5">
-                                            <button @click="toggleRecipientPayment(rec.date, 'investor')"
-                                                    class="inline-flex flex-col items-center justify-center px-3 py-1.5 rounded-lg border transition cursor-pointer min-w-[155px]"
-                                                    :class="getPaymentStatus(rec, 'investor').paid
-                                                        ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/40 text-emerald-300'
-                                                        : 'bg-rose-950/40 hover:bg-rose-900/50 border-rose-500/40 text-rose-300'">
-                                                <span class="font-mono font-bold text-xs" x-text="formatRupiah(rec.profitSplit?.investorDaily || 0)"></span>
-                                                <span class="inline-flex items-center gap-1 text-[10px] font-semibold mt-0.5">
-                                                    <i :data-lucide="getPaymentStatus(rec, 'investor').paid ? 'check-circle-2' : 'clock'" class="w-3 h-3"></i>
-                                                    <span x-text="getPaymentStatus(rec, 'investor').paid ? 'Sudah Dibayar' : 'Belum Dibayar'"></span>
-                                                </span>
-                                            </button>
-
-                                            <!-- Bukti Transfer Investor -->
-                                            <template x-if="getPaymentStatus(rec, 'investor').proofPhoto">
-                                                <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1">
-                                                    <img :src="getPaymentStatus(rec, 'investor').proofPhoto"
-                                                         alt="Bukti Transfer Investor"
-                                                         @click="openImagePreview(getPaymentStatus(rec, 'investor').proofPhoto, 'Bukti Bayar Investor - ' + formatFullDateID(rec.date))"
-                                                         class="h-10 w-auto max-w-[68px] object-contain rounded bg-white p-0.5 cursor-zoom-in border border-slate-700 hover:border-emerald-400">
-                                                    <button @click="openImagePreview(getPaymentStatus(rec, 'investor').proofPhoto, 'Bukti Bayar Investor - ' + formatFullDateID(rec.date))"
-                                                            class="text-[10px] font-semibold text-emerald-300 hover:underline cursor-pointer">
-                                                        Lihat Bukti
-                                                    </button>
-                                                    <label class="text-[10px] text-sky-300 hover:underline cursor-pointer" title="Ganti foto bukti">
-                                                        Ganti
-                                                        <input type="file" accept="image/*" @change="handleInvestorProofUpload($event, rec.date)" class="hidden">
-                                                    </label>
-                                                    <button @click="removeInvestorProof(rec.date)"
-                                                            title="Hapus bukti transfer"
-                                                            class="text-rose-400 hover:text-rose-300 text-xs font-bold px-1 cursor-pointer">
-                                                        ×
-                                                    </button>
-                                                </div>
-                                            </template>
-
-                                            <template x-if="!getPaymentStatus(rec, 'investor').proofPhoto">
-                                                <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 cursor-pointer transition">
-                                                    <i data-lucide="upload" class="w-3 h-3"></i>
-                                                    <span>Upload Bukti</span>
-                                                    <input type="file" accept="image/*" @change="handleInvestorProofUpload($event, rec.date)" class="hidden">
-                                                </label>
-                                            </template>
-                                        </div>
-                                    </td>
-
-                                    <!-- Status Pembayaran Pekerja 1 -->
-                                    <td class="py-3 px-3 text-center whitespace-nowrap">
-                                        <button @click="toggleRecipientPayment(rec.date, 'pekerja1')"
-                                                class="inline-flex flex-col items-center justify-center px-3 py-1.5 rounded-lg border transition cursor-pointer min-w-[140px]"
-                                                :class="getPaymentStatus(rec, 'pekerja1').paid
-                                                    ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/40 text-emerald-300'
-                                                    : 'bg-rose-950/40 hover:bg-rose-900/50 border-rose-500/40 text-rose-300'">
-                                            <span class="font-mono font-bold text-xs" x-text="formatRupiah(rec.profitSplit?.pekerja1Daily || 0)"></span>
-                                            <span class="inline-flex items-center gap-1 text-[10px] font-semibold mt-0.5">
-                                                <i :data-lucide="getPaymentStatus(rec, 'pekerja1').paid ? 'check-circle-2' : 'clock'" class="w-3 h-3"></i>
-                                                <span x-text="getPaymentStatus(rec, 'pekerja1').paid ? 'Sudah Dibayar' : 'Belum Dibayar'"></span>
-                                            </span>
-                                        </button>
-                                    </td>
-
-                                    <!-- Status Pembayaran Pekerja 2 -->
-                                    <td class="py-3 px-3 text-center whitespace-nowrap">
-                                        <button @click="toggleRecipientPayment(rec.date, 'pekerja2')"
-                                                class="inline-flex flex-col items-center justify-center px-3 py-1.5 rounded-lg border transition cursor-pointer min-w-[140px]"
-                                                :class="getPaymentStatus(rec, 'pekerja2').paid
-                                                    ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/40 text-emerald-300'
-                                                    : 'bg-rose-950/40 hover:bg-rose-900/50 border-rose-500/40 text-rose-300'">
-                                            <span class="font-mono font-bold text-xs" x-text="formatRupiah(rec.profitSplit?.pekerja2Daily || 0)"></span>
-                                            <span class="inline-flex items-center gap-1 text-[10px] font-semibold mt-0.5">
-                                                <i :data-lucide="getPaymentStatus(rec, 'pekerja2').paid ? 'check-circle-2' : 'clock'" class="w-3 h-3"></i>
-                                                <span x-text="getPaymentStatus(rec, 'pekerja2').paid ? 'Sudah Dibayar' : 'Belum Dibayar'"></span>
-                                            </span>
-                                        </button>
-                                    </td>
-
-                                    <!-- Badge Status Keseluruhan Hari -->
-                                    <td class="py-3 px-3 text-center whitespace-nowrap">
-                                        <span x-show="isDayFullyPaid(rec)"
-                                              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                                            <i data-lucide="check-check" class="w-3.5 h-3.5"></i>
-                                            <span>Lunas Semua</span>
-                                        </span>
-                                        <span x-show="!isDayFullyPaid(rec)"
-                                              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35">
-                                            <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
-                                            <span>Belum Lunas</span>
-                                        </span>
-                                    </td>
-
-                                    <!-- Aksi Cepat Tandai Semua -->
-                                    <td class="py-3 px-4 text-center whitespace-nowrap">
-                                        <div class="inline-flex items-center gap-1.5">
-                                            <button x-show="!isDayFullyPaid(rec)"
-                                                    @click="setAllRecipientsPayment(rec.date, true)"
-                                                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer">
-                                                Lunasi Semua
-                                            </button>
-                                            <button x-show="isDayFullyPaid(rec)"
-                                                    @click="setAllRecipientsPayment(rec.date, false)"
-                                                    class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
-                                                Batalkan Lunas
-                                            </button>
-                                            <button @click="openDetailModal(rec)"
-                                                    class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
-                                                Detail
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </template>
-                            <tr x-show="paymentFilteredRecords.length === 0">
-                                <td colspan="6" class="py-8 text-center text-sm text-slate-500">
-                                    Belum ada data pembayaran yang sesuai filter.
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+        <!-- Firebase Config Modal (Inside x-data scope) -->
+        <div x-show="firebaseModal.show"
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm no-print"
+             style="display: none;">
+            <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-lg w-full p-5 shadow-2xl space-y-3"
+                 @click.away="firebaseModal.show = false">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i data-lucide="cloud-cog" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Pengaturan Firebase Cloud</span>
+                    </h3>
+                    <button @click="firebaseModal.show = false" class="p-1 rounded bg-slate-800 text-slate-400 hover:text-white">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
                 </div>
-            </section>
+
+                <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-3 text-xs text-slate-300 space-y-1">
+                    <p class="font-semibold text-amber-300">Status: <span class="font-mono" x-text="cloudStatus.toUpperCase()"></span></p>
+                    <p x-show="cloudErrorDetail" class="text-rose-300 font-mono text-[11px] bg-rose-950/40 border border-rose-800/50 rounded p-2" x-text="cloudErrorDetail"></p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Firebase Config:</label>
+                    <textarea x-model="firebaseModal.configText"
+                              rows="5"
+                              class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-lg p-2.5 font-mono text-xs text-slate-200 focus:outline-none"></textarea>
+                    <p x-show="firebaseModal.error" class="text-xs text-rose-400 mt-1" x-text="firebaseModal.error"></p>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+                    <button @click="firebaseModal.show = false"
+                            class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300">
+                        Batal
+                    </button>
+                    <button @click="applyCustomFirebaseConfig()"
+                            class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950">
+                        Hubungkan Cloud
+                    </button>
+                </div>
+            </div>
         </div>
 
     </main>
-
-    <!-- Firebase Config Modal -->
-    <div x-show="firebaseModal.show"
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm no-print"
-         style="display: none;">
-        <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-lg w-full p-5 shadow-2xl space-y-3"
-             @click.away="firebaseModal.show = false">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-                <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                    <i data-lucide="cloud-cog" class="w-4 h-4 text-emerald-400"></i>
-                    <span>Pengaturan Firebase Cloud</span>
-                </h3>
-                <button @click="firebaseModal.show = false" class="p-1 rounded bg-slate-800 text-slate-400 hover:text-white">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-
-            <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-3 text-xs text-slate-300 space-y-1">
-                <p class="font-semibold text-amber-300">Status: <span class="font-mono" x-text="cloudStatus.toUpperCase()"></span></p>
-                <p x-show="cloudErrorDetail" class="text-rose-300 font-mono text-[11px] bg-rose-950/40 border border-rose-800/50 rounded p-2" x-text="cloudErrorDetail"></p>
-            </div>
-
-            <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Firebase Config:</label>
-                <textarea x-model="firebaseModal.configText"
-                          rows="5"
-                          class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-lg p-2.5 font-mono text-xs text-slate-200 focus:outline-none"></textarea>
-                <p x-show="firebaseModal.error" class="text-xs text-rose-400 mt-1" x-text="firebaseModal.error"></p>
-            </div>
-
-            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
-                <button @click="firebaseModal.show = false"
-                        class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300">
-                    Batal
-                </button>
-                <button @click="applyCustomFirebaseConfig()"
-                        class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950">
-                    Hubungkan Cloud
-                </button>
-            </div>
-        </div>
-    </div>
 
     <!-- Firebase SDK (v11.6.1) -->
     <script type="module">
@@ -1990,6 +1842,31 @@
                 }
             },
 
+            async hydrateRecordPhotos(rec) {
+                if (!this.db || !rec || !Array.isArray(rec.rows)) return rec;
+                const { getDoc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+                const cloned = JSON.parse(JSON.stringify(rec));
+
+                for (const row of cloned.rows) {
+                    if (Array.isArray(row.trips)) {
+                        for (const trip of row.trips) {
+                            if (trip.photoRef && !trip.photo) {
+                                try {
+                                    const photoDoc = await getDoc(doc(this.db, 'trip_photos', trip.photoRef));
+                                    if (photoDoc.exists()) {
+                                        trip.photo = photoDoc.data().dataUrl || '';
+                                    }
+                                } catch (e) {}
+                            }
+                        }
+                        const synced = row.trips.map(t => t.photo).filter(Boolean);
+                        row.photo = synced[0] || '';
+                        row.photos = synced;
+                    }
+                }
+                return cloned;
+            },
+
             subscribeDailyRecords(onUpdate, onError) {
                 if (!this.db) return;
                 if (this.unsubscribeRecords) this.unsubscribeRecords();
@@ -1997,7 +1874,7 @@
                 const colRef = collection(this.db, 'daily_records');
                 this.unsubscribeRecords = onSnapshot(
                     colRef,
-                    (snapshot) => {
+                    async (snapshot) => {
                         const list = [];
                         snapshot.forEach((docSnap) => {
                             const data = docSnap.data();
@@ -2035,9 +1912,45 @@
 
             async saveDailyRecord(snapshotData) {
                 if (!this.db) return false;
-                const docRef = doc(this.db, 'daily_records', snapshotData.date);
+                const payload = JSON.parse(JSON.stringify(snapshotData));
+
+                // Simpan setiap foto ke koleksi terpisah 'trip_photos' agar dokumen utama tidak melebihi batas 1MB Firestore
+                if (Array.isArray(payload.rows)) {
+                    for (const row of payload.rows) {
+                        row.photo = '';
+                        row.photos = [];
+                        if (Array.isArray(row.trips)) {
+                            for (const trip of row.trips) {
+                                if (trip.photo && trip.photo.startsWith('data:image')) {
+                                    const photoId = `${payload.date}_${trip.uid || ('p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8))}`;
+                                    await setDoc(doc(this.db, 'trip_photos', photoId), {
+                                        date: payload.date,
+                                        dataUrl: trip.photo,
+                                        updatedAt: new Date().toISOString()
+                                    });
+                                    trip.photoRef = photoId;
+                                    trip.photo = '';
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Pastikan bukti bayar investor juga tidak membebani dokumen jika terlalu besar
+                if (payload.payments?.investor?.proofPhoto && payload.payments.investor.proofPhoto.startsWith('data:image')) {
+                    const proofId = `proof_${payload.date}`;
+                    await setDoc(doc(this.db, 'trip_photos', proofId), {
+                        date: payload.date,
+                        dataUrl: payload.payments.investor.proofPhoto,
+                        updatedAt: new Date().toISOString()
+                    });
+                    payload.payments.investor.proofPhotoRef = proofId;
+                    payload.payments.investor.proofPhoto = '';
+                }
+
+                const docRef = doc(this.db, 'daily_records', payload.date);
                 await setDoc(docRef, {
-                    ...snapshotData,
+                    ...payload,
                     updatedBy: this.user ? this.user.uid : 'web-client'
                 });
                 return true;
@@ -2052,9 +1965,23 @@
 
             async saveWorkspaceDraft(payload) {
                 if (!this.db) return false;
+                // Hapus base64 foto dari draft auto-sync agar ukuran dokumen selalu ringan (< 50KB)
+                const slimPayload = JSON.parse(JSON.stringify(payload));
+                if (Array.isArray(slimPayload.rows)) {
+                    slimPayload.rows.forEach(r => {
+                        r.photo = '';
+                        r.photos = [];
+                        if (Array.isArray(r.trips)) {
+                            r.trips.forEach(t => {
+                                t.hasLocalPhoto = Boolean(t.photo);
+                                t.photo = '';
+                            });
+                        }
+                    });
+                }
                 const docRef = doc(this.db, 'app_settings', 'active_workspace');
                 await setDoc(docRef, {
-                    ...payload,
+                    ...slimPayload,
                     updatedAt: new Date().toISOString()
                 });
                 return true;
@@ -2194,7 +2121,8 @@
                                 index: idxVal,
                                 indexText: String(idxVal),
                                 marginPerIndex: Number(t.marginPerIndex !== undefined ? t.marginPerIndex : r.marginPerIndex) || 0,
-                                photo: t.photo || ''
+                                photo: t.photo || '',
+                                photoRef: t.photoRef || ''
                             };
                         });
                     } else {
@@ -2208,7 +2136,8 @@
                                 index: defaultIdx,
                                 indexText: String(defaultIdx),
                                 marginPerIndex: Number(r.marginPerIndex) || 0,
-                                photo: legacyPhotos[i] || ''
+                                photo: legacyPhotos[i] || '',
+                                photoRef: ''
                             });
                         }
                     }
@@ -2385,10 +2314,16 @@
                     }
                 },
 
-                openDetailModal(rec) {
+                async openDetailModal(rec) {
+                    let hydrated = JSON.parse(JSON.stringify(rec));
+                    if (window.FirebaseBridge && this.cloudStatus === 'connected') {
+                        try {
+                            hydrated = await window.FirebaseBridge.hydrateRecordPhotos(hydrated);
+                        } catch (e) {}
+                    }
                     this.detailModal = {
                         show: true,
-                        record: JSON.parse(JSON.stringify(rec))
+                        record: hydrated
                     };
                     this.$nextTick(() => {
                         if (window.lucide) lucide.createIcons();
@@ -3472,6 +3407,25 @@
                     this.onActiveDateChange();
                 },
 
+                onActiveDateChange() {
+                    if (!this.activeDate) {
+                        this.activeDate = this.getTodayLocalISO();
+                    }
+                    this.calendarMonth = this.activeDate.slice(0, 7);
+                    const existing = this.dailyRecords.find(r => r.date === this.activeDate);
+                    if (existing) {
+                        this.loadRecordToEditor(existing, false);
+                        this.showToast(`Melanjutkan data ${this.formatFullDateID(this.activeDate)}`);
+                    } else {
+                        this.resetFormForNewDate();
+                        this.saveState();
+                        this.$nextTick(() => {
+                            if (window.lucide) lucide.createIcons();
+                        });
+                        this.showToast(`Memulai form baru untuk ${this.formatFullDateID(this.activeDate)}`, 'info');
+                    }
+                },
+
                 resetFormForNewDate() {
                     const def = this.getDefaultData();
                     this.dailyNote = '';
@@ -3549,34 +3503,6 @@
                     this.printSnapshot = null;
                     this.$nextTick(() => {
                         window.print();
-                    });
-                },
-
-                printSavedRecord(rec) {
-                    if (!rec) return;
-                    this.printSnapshot = JSON.parse(JSON.stringify(rec));
-                    this.$nextTick(() => {
-                        window.print();
-                        setTimeout(() => {
-                            this.printSnapshot = null;
-                        }, 1000);
-                    });
-                },
-
-                onActiveDateChange() {
-                    if (!this.activeDate) return;
-                    this.calendarMonth = this.activeDate.slice(0, 7);
-                    const existing = this.dailyRecords.find(r => r.date === this.activeDate);
-                    if (existing) {
-                        this.loadRecordToEditor(existing, false);
-                        this.showToast(`Melanjutkan data ${this.formatFullDateID(this.activeDate)}`);
-                    } else {
-                        this.resetFormForNewDate();
-                        this.saveState();
-                        this.showToast(`Form baru disiapkan untuk ${this.formatFullDateID(this.activeDate)}`);
-                    }
-                    this.$nextTick(() => {
-                        if (window.lucide) lucide.createIcons();
                     });
                 },
 
@@ -3718,7 +3644,7 @@
                                 }
                             },
                             onError: (msg) => {
-                                this.showToast(msg, 'info');
+                                this.cloudErrorDetail = msg;
                             }
                         });
                     };
@@ -3731,6 +3657,23 @@
 
                     this.$nextTick(() => {
                         if (window.lucide) lucide.createIcons();
+                    });
+                },
+
+                async printSavedRecord(rec) {
+                    if (!rec) return;
+                    let hydrated = JSON.parse(JSON.stringify(rec));
+                    if (window.FirebaseBridge && this.cloudStatus === 'connected') {
+                        try {
+                            hydrated = await window.FirebaseBridge.hydrateRecordPhotos(hydrated);
+                        } catch (e) {}
+                    }
+                    this.printSnapshot = hydrated;
+                    this.$nextTick(() => {
+                        window.print();
+                        setTimeout(() => {
+                            this.printSnapshot = null;
+                        }, 1000);
                     });
                 },
 
@@ -4074,7 +4017,7 @@
                     this.imagePreviewModal.rotation = (current + deg) % 360;
                 },
 
-                compressImageFile(file, maxDim = 1400, quality = 0.82) {
+                compressImageFile(file, maxDim = 960, quality = 0.68) {
                     return new Promise((resolve, reject) => {
                         if (!file || !file.type.startsWith('image/')) {
                             reject(new Error('File harus berupa gambar'));
