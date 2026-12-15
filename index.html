@@ -3670,14 +3670,14 @@
                     if (window.FirebaseBridge && this.cloudStatus === 'connected') {
                         try {
                             await window.FirebaseBridge.saveDailyRecord(snapshot);
-                            // Sinkronkan juga draft workspace agar listener remote tidak menimpa data yang baru disimpan
+                            // Sinkronkan juga draft workspace dengan membawa photoRef agar foto tetap utuh saat refresh
                             await window.FirebaseBridge.saveWorkspaceDraft({
                                 activeDate: this.activeDate,
                                 dailyNote: this.dailyNote,
                                 workingDays: this.workingDays,
                                 splitLabels: this.splitLabels,
                                 materials: this.materials,
-                                rows: this.rows
+                                rows: cleanRows
                             });
                             this.showToast(`Data ${this.formatFullDateID(this.activeDate)} tersimpan ke Cloud!`);
                         } catch (err) {
@@ -3722,6 +3722,7 @@
                     this.activeDate = today;
                     this.calendarMonth = today.slice(0, 7);
                     this.loadDefaults(false);
+                    let hasInitialHydrated = false;
 
                     const bootFirebase = () => {
                         if (!window.FirebaseBridge) return;
@@ -3735,7 +3736,7 @@
                                     if (window.lucide) lucide.createIcons();
                                 });
                             },
-                            onRecordsUpdate: (recordsList) => {
+                            onRecordsUpdate: async (recordsList) => {
                                 // Pertahankan foto yang sudah ada di memori agar tidak hilang saat snapshot Firestore masuk
                                 const existingPhotoMap = new Map();
                                 this.dailyRecords.forEach(existingRec => {
@@ -3777,33 +3778,49 @@
                                         rows: normRows
                                     };
                                 });
+
+                                // Saat pertama kali buka / setelah refresh, otomatis muat data tersimpan untuk tanggal aktif (hari ini) beserta foto-fotonya
+                                if (!hasInitialHydrated) {
+                                    hasInitialHydrated = true;
+                                    const savedToday = this.dailyRecords.find(r => r.date === this.activeDate);
+                                    if (savedToday) {
+                                        await this.loadRecordToEditor(savedToday, false);
+                                    }
+                                }
+
                                 this.$nextTick(() => {
                                     if (window.lucide) lucide.createIcons();
                                 });
                             },
-                            onWorkspaceUpdate: (draft) => {
+                            onWorkspaceUpdate: async (draft) => {
                                 if (!draft || this.batchPhotoModal.show || this.isApplyingRemoteWorkspace) return;
-                                // Hanya terapkan draft workspace jika cocok dengan tanggal aktif dan bukan tanggal yang sudah tersimpan di dailyRecords
                                 if (draft.activeDate && draft.activeDate !== this.activeDate) return;
+                                // Jika tanggal ini sudah tersimpan di dailyRecords, biarkan data dari dailyRecords + trip_photos yang menjadi sumber utama
                                 if (this.isCurrentDateSaved) return;
 
                                 const localHasPhotos = this.rows.some(r => Array.isArray(r.trips) && r.trips.some(t => Boolean(t.photo)));
                                 const draftHasPhotos = Array.isArray(draft.rows) && draft.rows.some(r =>
-                                    (Array.isArray(r.trips) && r.trips.some(t => Boolean(t.photo))) || Boolean(r.photo)
+                                    (Array.isArray(r.trips) && r.trips.some(t => Boolean(t.photo) || Boolean(t.photoRef))) || Boolean(r.photo)
                                 );
                                 if (localHasPhotos && !draftHasPhotos) return;
 
                                 this.isApplyingRemoteWorkspace = true;
                                 try {
-                                    if (draft.workingDays) this.workingDays = draft.workingDays;
-                                    if (draft.splitLabels) this.splitLabels = draft.splitLabels;
-                                    if (Array.isArray(draft.materials) && draft.materials.length > 0) {
-                                        this.materials = draft.materials;
+                                    let hydratedDraft = JSON.parse(JSON.stringify(draft));
+                                    if (window.FirebaseBridge && this.cloudStatus === 'connected' && Array.isArray(hydratedDraft.rows)) {
+                                        try {
+                                            hydratedDraft = await window.FirebaseBridge.hydrateRecordPhotos(hydratedDraft);
+                                        } catch (e) {}
                                     }
-                                    if (Array.isArray(draft.rows) && draft.rows.length > 0) {
-                                        this.rows = draft.rows.map((r, i) => this.normalizeRow(r, i));
+                                    if (hydratedDraft.workingDays) this.workingDays = hydratedDraft.workingDays;
+                                    if (hydratedDraft.splitLabels) this.splitLabels = hydratedDraft.splitLabels;
+                                    if (Array.isArray(hydratedDraft.materials) && hydratedDraft.materials.length > 0) {
+                                        this.materials = hydratedDraft.materials;
                                     }
-                                    if (draft.dailyNote !== undefined) this.dailyNote = draft.dailyNote;
+                                    if (Array.isArray(hydratedDraft.rows) && hydratedDraft.rows.length > 0) {
+                                        this.rows = hydratedDraft.rows.map((r, i) => this.normalizeRow(r, i));
+                                    }
+                                    if (hydratedDraft.dailyNote !== undefined) this.dailyNote = hydratedDraft.dailyNote;
                                 } finally {
                                     setTimeout(() => {
                                         this.isApplyingRemoteWorkspace = false;
