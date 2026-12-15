@@ -617,27 +617,32 @@
                     <tr class="bg-slate-100 text-slate-900">
                         <th class="border border-slate-400 py-1.5 px-2 text-center w-8">No</th>
                         <th class="border border-slate-400 py-1.5 px-2.5 text-left">No. Plat &amp; Supir</th>
-                        <th class="border border-slate-400 py-1.5 px-2.5 text-left">Rincian Material &amp; Index Per Rit</th>
+                        <th class="border border-slate-400 py-1.5 px-2.5 text-left">Material &amp; Rincian Index Per Rit</th>
                         <th class="border border-slate-400 py-1.5 px-2 text-center w-14">Total Rit</th>
                         <th class="border border-slate-400 py-1.5 px-2.5 text-right w-28">Total Volume</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <template x-for="(r, i) in (printData.rows || [])" :key="i">
+                    <template x-for="(r, i) in getPrintableRows()" :key="i">
                         <tr>
                             <td class="border border-slate-400 py-1.5 px-2 text-center font-mono align-top" x-text="i + 1"></td>
                             <td class="border border-slate-400 py-1.5 px-2.5 align-top">
                                 <span class="font-mono font-bold" x-text="r.plateNumber || '-'"></span>
                                 <span class="text-slate-700 block text-[11px] font-semibold" x-show="r.driverName" x-text="'Supir: ' + r.driverName"></span>
-                                <span class="text-slate-600 block text-[10px]" x-show="r.note" x-text="r.note"></span>
+                                <span class="text-slate-600 block text-[10px]" x-show="r.note && !/^Armada\s*\d+$/i.test(r.note.trim())" x-text="r.note"></span>
                             </td>
                             <td class="border border-slate-400 py-1.5 px-2.5 align-top">
+                                <div class="text-[11px] font-bold text-slate-900 mb-0.5"
+                                     x-text="getRowPrintMaterialSummary(r)"></div>
                                 <div class="space-y-0.5">
                                     <template x-for="(tr, tIdx) in getRowTrips(r)" :key="tIdx">
                                         <div class="text-[11px]">
-                                            <span class="font-semibold" x-text="'Rit #' + (tIdx + 1) + ': ' + getMaterialNameFromList(printData.materials, tr.materialId)"></span>
+                                            <span class="font-semibold"
+                                                  x-text="isRowUniformMaterial(r)
+                                                      ? ('Rit #' + (tIdx + 1) + ':')
+                                                      : ('Rit #' + (tIdx + 1) + ' (' + getMaterialNameFromList(printData.materials, tr.materialId) + '):')"></span>
                                             <span class="font-mono text-slate-700"
-                                                  x-text="isPasirPrintRow(tr) ? ' (Per Rit)' : (' — Index: ' + formatNumber(tr.index) + ' m³')"></span>
+                                                  x-text="isPasirPrintRow(tr) ? ' Per Rit' : (' Index ' + formatNumber(tr.index) + ' m³')"></span>
                                         </div>
                                     </template>
                                 </div>
@@ -647,6 +652,11 @@
                                 x-text="calcRowTotalIndex(r, printData.materials) > 0 ? (formatNumber(calcRowTotalIndex(r, printData.materials)) + ' m³') : (formatNumber(calcRowTotalRit(r)) + ' Rit')"></td>
                         </tr>
                     </template>
+                    <tr x-show="getPrintableRows().length === 0">
+                        <td colspan="5" class="border border-slate-400 py-4 px-3 text-center text-slate-500 italic">
+                            Belum ada data pengiriman material yang diinput pada tanggal ini.
+                        </td>
+                    </tr>
                 </tbody>
                 <tfoot>
                     <tr class="bg-slate-100 font-bold">
@@ -1156,19 +1166,12 @@
                             <span x-text="'Gabung ' + duplicateArmadaGroupsCount + ' Armada Sama'"></span>
                         </button>
 
-                        <!-- Batch Upload Banyak Surat Jalan Sekaligus -->
-                        <input type="file"
-                               x-ref="bulkPhotoInput"
-                               accept="image/*"
-                               multiple
-                               @change="handleBatchPhotoFiles($event)"
-                               class="hidden">
-                        <button type="button"
-                                @click="$refs.bulkPhotoInput.click()"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition cursor-pointer"
-                                title="Upload banyak foto surat jalan sekaligus lalu pisahkan per armada">
-                            <i data-lucide="images" class="w-3.5 h-3.5"></i>
-                            <span>Upload Banyak Surat Jalan</span>
+                        <!-- Sinkronisasi Material Per Armada (Samakan Semua Rit dalam 1 Supir/Armada) -->
+                        <button @click="harmonizeArmadaMaterials()"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/40 transition cursor-pointer"
+                                title="Samakan jenis material Rit #1 bawaan dengan material utama yang dipakai armada tersebut">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            <span>Samakan Material Per Armada</span>
                         </button>
 
                         <button @click="addRow()"
@@ -1274,12 +1277,12 @@
                                                     <!-- Pilihan Material Per Surat Jalan -->
                                                     <div class="min-w-[130px] flex-1">
                                                         <label class="block text-[9px] uppercase tracking-wider text-slate-500 mb-0.5">Material</label>
-                                                        <select :value="trip.materialId || ''"
-                                                                @change="trip.materialId = $event.target.value; onTripMaterialChange(row, trip)"
+                                                        <select x-model="trip.materialId"
+                                                                @change="onTripMaterialChange(row, trip)"
                                                                 class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500">
-                                                            <option value="" :selected="!trip.materialId">-- Manual --</option>
+                                                            <option value="">-- Manual --</option>
                                                             <template x-for="mat in materials" :key="mat.id">
-                                                                <option :value="mat.id" :selected="trip.materialId === mat.id" x-text="mat.name"></option>
+                                                                <option :value="mat.id" x-text="mat.name"></option>
                                                             </template>
                                                         </select>
                                                     </div>
@@ -1305,9 +1308,10 @@
                                                         <input type="text"
                                                                inputmode="numeric"
                                                                :value="formatRupiahInput(getEffectiveTripMarginPerIndex(trip))"
-                                                               @input="updateTripRupiahField(row, trip, 'marginPerIndex', $event)"
-                                                               :class="trip.materialId ? 'border-emerald-500/40 text-emerald-300' : 'border-slate-700 text-white'"
-                                                               :title="trip.materialId ? 'Otomatis mengikuti selisih Harga Jual - Harga Ambil di Master Material' : 'Input margin manual'"
+                                                               :readonly="Boolean(trip.materialId)"
+                                                               @input="if (!trip.materialId) updateTripRupiahField(row, trip, 'marginPerIndex', $event)"
+                                                               :class="trip.materialId ? 'border-emerald-500/40 bg-emerald-950/20 text-emerald-300 cursor-not-allowed' : 'border-slate-700 text-white'"
+                                                               :title="trip.materialId ? 'Otomatis dari Master Material (pilih -- Manual -- jika ingin ubah manual)' : 'Input margin manual'"
                                                                class="w-full bg-slate-900 border focus:border-emerald-500 rounded-lg px-2 py-1 text-right font-mono text-xs font-semibold focus:outline-none">
                                                     </div>
 
@@ -1510,6 +1514,32 @@
                                     <option value="rit">Per Rit (Selisih ÷ Index)</option>
                                     <option value="index">Per Index / m³ (Selisih Langsung)</option>
                                 </select>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-300 mb-1">Harga Ambil</label>
+                                    <input type="text"
+                                           inputmode="numeric"
+                                           :value="formatRupiahInput(mat.hargaAmbil)"
+                                           @input="updateRupiahField(mat, 'hargaAmbil', $event); syncMatchingTripsWithMaterial(mat, false)"
+                                           class="w-full bg-slate-950/85 backdrop-blur-sm border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 font-mono text-xs sm:text-sm font-semibold text-white focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-300 mb-1">Harga Jual</label>
+                                    <input type="text"
+                                           inputmode="numeric"
+                                           :value="formatRupiahInput(mat.hargaJual)"
+                                           @input="updateRupiahField(mat, 'hargaJual', $event); syncMatchingTripsWithMaterial(mat, false)"
+                                           class="w-full bg-slate-950/85 backdrop-blur-sm border border-slate-700 focus:border-emerald-400 rounded-lg px-2.5 py-1.5 font-mono text-xs sm:text-sm font-semibold text-emerald-300 focus:outline-none">
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-950/85 backdrop-blur-sm border border-slate-800 rounded-lg p-3 flex items-center justify-between">
+                                <span class="text-xs text-slate-400" x-text="mat.basis === 'rit' ? 'Selisih / Rit:' : 'Margin / Index:'"></span>
+                                <span class="font-mono text-sm font-bold"
+                                      :class="calcMaterialDiff(mat) >= 0 ? 'text-emerald-400' : 'text-rose-400'"
+                                      x-text="formatRupiah(calcMaterialDiff(mat))"></span>
                             </div>
                         </div>
 
@@ -2157,8 +2187,8 @@
                             }
                         ],
                         rows: [
-                            { id: 1, materialId: 'mat-pasir', plateNumber: '', driverName: '', note: 'Armada 01', photo: '', photos: [], trips: [{ uid: 't-1', materialId: 'mat-pasir', index: 8, marginPerIndex: 5000, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 5000 },
-                            { id: 2, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 02', photo: '', photos: [], trips: [{ uid: 't-2', materialId: 'mat-limestone', index: 8, marginPerIndex: 5000, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 5000 },
+                            { id: 1, materialId: '', plateNumber: '', driverName: '', note: 'Armada 01', photo: '', photos: [], trips: [{ uid: 't-1', materialId: '', index: 8, marginPerIndex: 5000, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 5000 },
+                            { id: 2, materialId: '', plateNumber: '', driverName: '', note: 'Armada 02', photo: '', photos: [], trips: [{ uid: 't-2', materialId: '', index: 8, marginPerIndex: 5000, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 5000 },
                             { id: 3, materialId: '', plateNumber: '', driverName: '', note: 'Armada 03', photo: '', photos: [], trips: [{ uid: 't-3', materialId: '', index: 8, marginPerIndex: 5000, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 5000 },
                             { id: 4, materialId: '', plateNumber: '', driverName: '', note: 'Armada 04', photo: '', photos: [], trips: [{ uid: 't-4', materialId: '', index: 8, marginPerIndex: 5000, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 5000 },
                             { id: 5, materialId: '', plateNumber: '', driverName: '', note: 'Armada 05', photo: '', photos: [], trips: [{ uid: 't-5', materialId: '', index: 8, marginPerIndex: 5000, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 5000 }
@@ -2975,7 +3005,7 @@
                                     emptySlot.photo = item.dataUrl;
                                 } else {
                                     const lastTrip = trips[trips.length - 1] || {
-                                        materialId: targetRow.materialId || 'mat-pasir',
+                                        materialId: targetRow.materialId || '',
                                         index: 8,
                                         marginPerIndex: 5000
                                     };
@@ -3118,6 +3148,7 @@
                         primary.mobil = 1;
                         primary.trips = mergedTrips;
                         primary.note = Array.from(notesSet).join(' + ') || primary.note;
+                        this.harmonizeSingleRowMaterial(primary);
                         this.syncRowSummaryFromTrips(primary);
                         mergedRows.push(primary);
                     });
@@ -3265,13 +3296,15 @@
 
                 addMaterial() {
                     const id = 'mat-' + Date.now();
-                    this.materials.push({
+                    const copied = JSON.parse(JSON.stringify(this.materials));
+                    copied.push({
                         id,
                         name: 'Material Baru',
                         basis: 'index',
                         hargaAmbil: 0,
                         hargaJual: 0
                     });
+                    this.materials = copied;
                     this.saveState();
                     this.$nextTick(() => {
                         if (window.lucide) lucide.createIcons();
@@ -3281,7 +3314,9 @@
 
                 removeMaterial(idx) {
                     const removed = this.materials[idx];
-                    this.materials.splice(idx, 1);
+                    const copied = JSON.parse(JSON.stringify(this.materials));
+                    copied.splice(idx, 1);
+                    this.materials = copied;
                     if (removed) {
                         this.rows.forEach(r => {
                             if (r.materialId === removed.id) r.materialId = '';
@@ -3313,15 +3348,14 @@
 
                 getEffectiveTripMarginPerIndex(trip) {
                     if (!trip) return 0;
-                    const resolved = this.resolveTripMarginFromMaster(
-                        trip.materialId,
-                        trip.index,
-                        trip.marginPerIndex
-                    );
-                    if (trip.marginPerIndex !== resolved) {
-                        trip.marginPerIndex = resolved;
+                    if (!trip.materialId) {
+                        return Number(trip.marginPerIndex) || 0;
                     }
-                    return resolved;
+                    const mat = this.materials.find(m => m.id === trip.materialId);
+                    if (!mat) {
+                        return Number(trip.marginPerIndex) || 0;
+                    }
+                    return this.computeRowMarginFromMaterial(mat, trip.index);
                 },
 
                 computeRowMarginFromMaterial(mat, rowIndexVal) {
@@ -3377,9 +3411,101 @@
                     const mat = this.materials.find(m => m.id === trip.materialId);
                     if (mat) {
                         trip.marginPerIndex = this.computeRowMarginFromMaterial(mat, trip.index);
+                        // Jika Rit lain dalam 1 armada masih kosong (Manual / default tanpa foto), otomatis ikuti material yang baru dipilih
+                        const trips = this.getRowTrips(row);
+                        trips.forEach(other => {
+                            if (other !== trip && !other.materialId) {
+                                other.materialId = mat.id;
+                                other.marginPerIndex = this.computeRowMarginFromMaterial(mat, other.index);
+                            }
+                        });
                     }
                     this.syncRowSummaryFromTrips(row);
                     this.saveState();
+                },
+
+                harmonizeSingleRowMaterial(row) {
+                    if (!row) return false;
+                    const trips = this.getRowTrips(row);
+                    if (trips.length <= 1) return false;
+
+                    // Cari material dominan (atau yang memiliki foto surat jalan) di dalam armada ini
+                    const freq = new Map();
+                    trips.forEach(t => {
+                        if (t.materialId) {
+                            const weight = t.photo ? 2 : 1;
+                            freq.set(t.materialId, (freq.get(t.materialId) || 0) + weight);
+                        }
+                    });
+                    if (freq.size === 0) return false;
+
+                    let dominantMatId = '';
+                    let maxWeight = -1;
+                    freq.forEach((w, mId) => {
+                        if (w > maxWeight) {
+                            maxWeight = w;
+                            dominantMatId = mId;
+                        }
+                    });
+
+                    const mat = this.materials.find(m => m.id === dominantMatId);
+                    if (!mat) return false;
+
+                    let changed = false;
+                    trips.forEach(t => {
+                        // Samakan rit yang masih Manual ('') atau rit pertama tanpa foto yang tertinggal dari template awal
+                        if (!t.materialId || (!t.photo && t.materialId !== dominantMatId)) {
+                            t.materialId = dominantMatId;
+                            t.marginPerIndex = this.computeRowMarginFromMaterial(mat, t.index);
+                            changed = true;
+                        }
+                    });
+                    return changed;
+                },
+
+                harmonizeArmadaMaterials() {
+                    let updatedRows = 0;
+                    this.rows.forEach(row => {
+                        const trips = this.getRowTrips(row);
+                        const freq = new Map();
+                        trips.forEach(t => {
+                            if (t.materialId) {
+                                freq.set(t.materialId, (freq.get(t.materialId) || 0) + (t.photo ? 2 : 1));
+                            }
+                        });
+                        if (freq.size === 0) return;
+
+                        let dominantMatId = '';
+                        let maxWeight = -1;
+                        freq.forEach((w, mId) => {
+                            if (w > maxWeight) {
+                                maxWeight = w;
+                                dominantMatId = mId;
+                            }
+                        });
+                        const mat = this.materials.find(m => m.id === dominantMatId);
+                        if (!mat) return;
+
+                        let rowChanged = false;
+                        trips.forEach(t => {
+                            if (t.materialId !== dominantMatId) {
+                                t.materialId = dominantMatId;
+                                t.marginPerIndex = this.computeRowMarginFromMaterial(mat, t.index);
+                                rowChanged = true;
+                            }
+                        });
+                        if (rowChanged) {
+                            this.syncRowSummaryFromTrips(row);
+                            updatedRows++;
+                        }
+                    });
+                    this.rows = [...this.rows];
+                    this.saveState();
+                    this.showToast(
+                        updatedRows > 0
+                            ? `Material pada ${updatedRows} armada telah disamakan`
+                            : 'Semua rit pada masing-masing armada sudah seragam'
+                    );
                 },
 
                 updateTripDecimalField(row, trip, fieldName, inputEl) {
@@ -3392,7 +3518,7 @@
                     const parsed = this.parseDecimal(cleaned);
                     trip[fieldName] = parsed;
 
-                    if (fieldName === 'index') {
+                    if (fieldName === 'index' && trip.materialId) {
                         const mat = this.materials.find(m => m.id === trip.materialId);
                         if (mat) {
                             trip.marginPerIndex = this.computeRowMarginFromMaterial(mat, parsed);
@@ -3413,7 +3539,7 @@
                     if (inputEl) {
                         inputEl.value = String(parsed);
                     }
-                    if (fieldName === 'index') {
+                    if (fieldName === 'index' && trip.materialId) {
                         const mat = this.materials.find(m => m.id === trip.materialId);
                         if (mat) {
                             trip.marginPerIndex = this.computeRowMarginFromMaterial(mat, parsed);
@@ -3424,14 +3550,11 @@
                 },
 
                 updateTripRupiahField(row, trip, fieldName, event) {
-                    if (!trip || !event) return;
+                    if (!trip || !event || trip.materialId) return;
                     const raw = String(event.target.value || '');
                     const isNeg = raw.trim().startsWith('-');
                     const digitsOnly = raw.replace(/\D/g, '');
                     const numericVal = digitsOnly ? parseInt(digitsOnly, 10) * (isNeg ? -1 : 1) : 0;
-                    if (trip.materialId) {
-                        trip.materialId = '';
-                    }
                     trip[fieldName] = numericVal;
                     event.target.value = this.formatRupiahInput(numericVal);
                     this.syncRowSummaryFromTrips(row);
@@ -3989,18 +4112,66 @@
 
                 get printData() {
                     if (this.printSnapshot) return this.printSnapshot;
+                    const printable = this.filterFilledRowsForPrint(this.rows);
+                    let totalRitase = 0;
+                    let totalVolume = 0;
+                    printable.forEach(r => {
+                        totalRitase += this.calcRowTotalRit(r);
+                        totalVolume += this.calcRowTotalIndex(r, this.materials);
+                    });
                     return {
                         date: this.activeDate || this.getTodayLocalISO(),
                         dailyNote: this.dailyNote,
                         materials: this.materials,
-                        rows: this.rows,
-                        totals: this.totals
+                        rows: printable,
+                        totals: {
+                            totalRitase,
+                            totalVolume
+                        }
                     };
+                },
+
+                isPlaceholderArmadaRow(row) {
+                    if (!row) return true;
+                    const hasPlate = Boolean(String(row.plateNumber || '').trim());
+                    const hasDriver = Boolean(String(row.driverName || '').trim());
+                    const noteStr = String(row.note || '').trim();
+                    const hasCustomNote = Boolean(noteStr) && !/^Armada\s*\d+$/i.test(noteStr);
+                    const trips = this.getRowTrips(row);
+                    const hasTripDetail = trips.some(t => Boolean(t.materialId) || Boolean(t.photo));
+                    return !hasPlate && !hasDriver && !hasCustomNote && !hasTripDetail;
+                },
+
+                filterFilledRowsForPrint(rowsList) {
+                    if (!Array.isArray(rowsList)) return [];
+                    return rowsList.filter(r => !this.isPlaceholderArmadaRow(r));
+                },
+
+                getPrintableRows() {
+                    return this.filterFilledRowsForPrint(this.printData?.rows || []);
+                },
+
+                isRowUniformMaterial(row) {
+                    const trips = this.getRowTrips(row);
+                    if (trips.length === 0) return true;
+                    const names = new Set(
+                        trips.map(t => this.getMaterialNameFromList(this.printData?.materials || this.materials, t.materialId))
+                    );
+                    return names.size === 1;
+                },
+
+                getRowPrintMaterialSummary(row) {
+                    const trips = this.getRowTrips(row);
+                    const matList = this.printData?.materials || this.materials;
+                    const uniqueNames = Array.from(
+                        new Set(trips.map(t => this.getMaterialNameFromList(matList, t.materialId)))
+                    );
+                    return 'Material: ' + (uniqueNames.join(' + ') || 'Manual');
                 },
 
                 getAllPrintPhotos() {
                     const result = [];
-                    const rowsList = this.printData?.rows || [];
+                    const rowsList = this.getPrintableRows();
                     rowsList.forEach((row, rIdx) => {
                         const trips = this.getRowTrips(row);
                         trips.forEach((trip, tIdx) => {
@@ -4018,7 +4189,15 @@
                     return result;
                 },
 
-                printActiveReport() {
+                async printActiveReport() {
+                    const filledCurrent = this.filterFilledRowsForPrint(this.rows);
+                    if (filledCurrent.length === 0) {
+                        const savedForDate = this.dailyRecords.find(r => r.date === this.activeDate) || this.dailyRecords[0];
+                        if (savedForDate) {
+                            await this.printSavedRecord(savedForDate);
+                            return;
+                        }
+                    }
                     this.printSnapshot = null;
                     this.$nextTick(() => window.print());
                 },
@@ -4031,6 +4210,18 @@
                             hydrated = await window.FirebaseBridge.hydrateRecordPhotos(hydrated);
                         } catch (e) {}
                     }
+                    hydrated.rows = this.filterFilledRowsForPrint(hydrated.rows || []);
+                    let totalRitase = 0;
+                    let totalVolume = 0;
+                    hydrated.rows.forEach(r => {
+                        totalRitase += this.calcRowTotalRit(r);
+                        totalVolume += this.calcRowTotalIndex(r, hydrated.materials || this.materials);
+                    });
+                    hydrated.totals = {
+                        ...(hydrated.totals || {}),
+                        totalRitase,
+                        totalVolume
+                    };
                     this.printSnapshot = hydrated;
                     this.$nextTick(() => {
                         window.print();
