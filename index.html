@@ -3022,10 +3022,9 @@
                     const m = Number(row.mobil) || 1;
                     const trips = this.getRowTrips(row);
                     const sumIdx = trips.reduce((acc, t) => {
-                        if (this.isPasirRow(t, matList)) return acc;
                         return acc + (this.parseDecimal(t.index) || 0);
                     }, 0);
-                    return m * sumIdx;
+                    return Number((m * sumIdx).toFixed(2));
                 },
 
                 calcMarginPerRit(row) {
