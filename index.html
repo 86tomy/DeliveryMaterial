@@ -228,10 +228,9 @@
 
     <!-- Batch Multi-Photo Upload & Assign Per Mobil Modal -->
     <div x-show="batchPhotoModal.show"
-         class="fixed inset-0 z-[60] flex items-center justify-center p-3 bg-slate-950/90 backdrop-blur-sm no-print"
+         class="fixed inset-0 z-[90] flex items-center justify-center p-3 bg-slate-950/90 backdrop-blur-sm no-print"
          style="display: none;">
-        <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
-             @click.away="closeBatchPhotoModal()">
+        <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
             <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2 bg-slate-900">
                 <div>
                     <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
@@ -1148,13 +1147,6 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2">
-                        <!-- AI Scan Status Indicator -->
-                        <div x-show="aiScanningCount > 0"
-                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-500/20 text-purple-200 border border-purple-500/40 animate-pulse">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-purple-300"></i>
-                            <span x-text="'AI Membaca ' + aiScanningCount + ' Surat Jalan...'"></span>
-                        </div>
-
                         <!-- Tombol Gabung Baris dengan Plat / Supir Sama -->
                         <button x-show="duplicateArmadaGroupsCount > 0"
                                 @click="mergeDuplicateArmadaRows()"
@@ -1165,12 +1157,19 @@
                         </button>
 
                         <!-- Batch Upload Banyak Surat Jalan Sekaligus -->
-                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition cursor-pointer"
-                               title="Upload banyak foto surat jalan sekaligus lalu pisahkan per armada">
+                        <input type="file"
+                               x-ref="bulkPhotoInput"
+                               accept="image/*"
+                               multiple
+                               @change="handleBatchPhotoFiles($event)"
+                               class="hidden">
+                        <button type="button"
+                                @click="$refs.bulkPhotoInput.click()"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition cursor-pointer"
+                                title="Upload banyak foto surat jalan sekaligus lalu pisahkan per armada">
                             <i data-lucide="images" class="w-3.5 h-3.5"></i>
                             <span>Upload Banyak Surat Jalan</span>
-                            <input type="file" accept="image/*" multiple @change="handleBatchPhotoFiles($event)" class="hidden">
-                        </label>
+                        </button>
 
                         <button @click="addRow()"
                                 class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer">
@@ -1255,14 +1254,6 @@
                                                                         class="absolute bottom-1 right-1 p-1 rounded-md bg-slate-950/85 hover:bg-emerald-500 text-slate-200 hover:text-slate-950 border border-slate-700 shadow opacity-90 group-hover:opacity-100 transition cursor-pointer">
                                                                     <i data-lucide="maximize-2" class="w-2.5 h-2.5"></i>
                                                                 </button>
-                                                                <!-- AI Re-Scan Button on Thumbnail -->
-                                                                <button @click.stop="scanTripPhotoWithAI(row, tIdx)"
-                                                                        :disabled="trip.aiScanning"
-                                                                        title="Baca ulang Nama Supir, Plat & Index dari foto dengan AI"
-                                                                        class="absolute -bottom-1.5 -left-1.5 px-1.5 py-0.5 rounded-md bg-purple-600 hover:bg-purple-500 text-white flex items-center gap-0.5 text-[9px] font-bold shadow-lg cursor-pointer transition">
-                                                                    <i data-lucide="sparkles" class="w-2.5 h-2.5"></i>
-                                                                    <span x-text="trip.aiScanning ? '...' : 'AI'"></span>
-                                                                </button>
                                                                 <button @click.stop="removeTripPhoto(row, tIdx)"
                                                                         title="Hapus foto surat jalan ini"
                                                                         class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center text-[10px] opacity-0 group-hover:opacity-100 transition shadow-lg cursor-pointer">
@@ -1294,16 +1285,20 @@
                                                     </div>
 
                                                     <!-- Input Index Khusus Surat Jalan Ini -->
-                                                    <div class="w-20 shrink-0">
-                                                        <label class="block text-[9px] uppercase tracking-wider text-slate-500 mb-0.5 text-center">Index</label>
-                                                        <input type="text"
-                                                               inputmode="decimal"
-                                                               :value="formatDecimalInput(trip.index)"
-                                                               @input="updateTripDecimalField(row, trip, 'index', $event.target.value)"
-                                                               class="w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg px-1.5 py-1 text-center font-mono text-xs font-bold text-amber-300 focus:outline-none">
-                                                    </div>
+                    <div class="w-20 shrink-0">
+                        <label class="block text-[9px] uppercase tracking-wider text-slate-500 mb-0.5 text-center">Index</label>
+                        <input type="text"
+                               inputmode="decimal"
+                               :value="trip.indexText !== undefined ? trip.indexText : String(trip.index ?? '')"
+                               @focus="$event.target.select()"
+                               @input="updateTripDecimalField(row, trip, 'index', $event.target)"
+                               @blur="commitTripDecimalField(row, trip, 'index', $event.target)"
+                               @keydown.enter.prevent="$event.target.blur()"
+                               placeholder="0"
+                               class="w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg px-1.5 py-1 text-center font-mono text-xs font-bold text-amber-300 focus:outline-none">
+                    </div>
 
-                                                    <!-- Input Margin/Idx Khusus Surat Jalan Ini -->
+                    <!-- Input Margin/Idx Khusus Surat Jalan Ini -->
                                                     <div class="w-28 shrink-0">
                                                         <label class="block text-[9px] uppercase tracking-wider text-slate-500 mb-0.5 text-right">Margin/Idx</label>
                                                         <input type="text"
@@ -2121,7 +2116,6 @@
                     show: false,
                     items: []
                 },
-                aiScanningCount: 0,
                 toast: {
                     show: false,
                     message: '',
@@ -2192,21 +2186,27 @@
 
                     let trips = [];
                     if (Array.isArray(r.trips) && r.trips.length > 0) {
-                        trips = r.trips.map((t, tIdx) => ({
-                            uid: t.uid || ('tr-' + Date.now() + '-' + fallbackIdx + '-' + tIdx + '-' + Math.random()),
-                            materialId: t.materialId !== undefined ? t.materialId : (r.materialId || ''),
-                            index: this.parseDecimal(t.index !== undefined ? t.index : r.index),
-                            marginPerIndex: Number(t.marginPerIndex !== undefined ? t.marginPerIndex : r.marginPerIndex) || 0,
-                            photo: t.photo || ''
-                        }));
+                        trips = r.trips.map((t, tIdx) => {
+                            const idxVal = this.parseDecimal(t.index !== undefined ? t.index : r.index);
+                            return {
+                                uid: t.uid || ('tr-' + Date.now() + '-' + fallbackIdx + '-' + tIdx + '-' + Math.random()),
+                                materialId: t.materialId !== undefined ? t.materialId : (r.materialId || ''),
+                                index: idxVal,
+                                indexText: String(idxVal),
+                                marginPerIndex: Number(t.marginPerIndex !== undefined ? t.marginPerIndex : r.marginPerIndex) || 0,
+                                photo: t.photo || ''
+                            };
+                        });
                     } else {
                         const ritCount = Math.max(1, Math.round(this.parseDecimal(r.rit) || 1));
                         const itemCount = Math.max(ritCount, legacyPhotos.length, 1);
+                        const defaultIdx = this.parseDecimal(r.index) || 8;
                         for (let i = 0; i < itemCount; i++) {
                             trips.push({
                                 uid: 'tr-' + Date.now() + '-' + fallbackIdx + '-' + i + '-' + Math.random(),
                                 materialId: r.materialId || '',
-                                index: this.parseDecimal(r.index) || 8,
+                                index: defaultIdx,
+                                indexText: String(defaultIdx),
                                 marginPerIndex: Number(r.marginPerIndex) || 0,
                                 photo: legacyPhotos[i] || ''
                             });
@@ -2236,13 +2236,21 @@
                 getRowTrips(row) {
                     if (!row) return [];
                     if (!Array.isArray(row.trips) || row.trips.length === 0) {
+                        const defaultIdx = this.parseDecimal(row.index) || 8;
                         row.trips = [{
                             uid: 'tr-' + Date.now() + '-' + Math.random(),
                             materialId: row.materialId || '',
-                            index: this.parseDecimal(row.index) || 8,
+                            index: defaultIdx,
+                            indexText: String(defaultIdx),
                             marginPerIndex: Number(row.marginPerIndex) || 0,
                             photo: row.photo || ''
                         }];
+                    } else {
+                        row.trips.forEach(t => {
+                            if (t.indexText === undefined) {
+                                t.indexText = String(this.parseDecimal(t.index));
+                            }
+                        });
                     }
                     return row.trips;
                 },
@@ -2252,13 +2260,11 @@
                     const trips = this.getRowTrips(row);
                     const syncedPhotos = trips.map(t => t.photo).filter(Boolean);
                     const totalIndex = trips.reduce((sum, t) => sum + (this.parseDecimal(t.index) || 0), 0);
-                    const avgIndex = trips.length > 0 ? Number((totalIndex / trips.length).toFixed(2)) : 8;
-
                     row.materialId = trips[0]?.materialId || row.materialId || '';
                     row.photo = syncedPhotos[0] || '';
                     row.photos = syncedPhotos;
                     row.rit = trips.length;
-                    row.index = avgIndex;
+                    row.index = trips.length > 0 ? Number((totalIndex / trips.length).toFixed(2)) : 8;
                     row.marginPerIndex = Number(trips[0]?.marginPerIndex ?? row.marginPerIndex) || 0;
                 },
 
@@ -2270,10 +2276,12 @@
                         index: 8,
                         marginPerIndex: 5000
                     };
+                    const nextIdx = this.parseDecimal(lastTrip.index) || 8;
                     trips.push({
                         uid: 'tr-' + Date.now() + '-' + Math.random(),
                         materialId: lastTrip.materialId || '',
-                        index: this.parseDecimal(lastTrip.index) || 8,
+                        index: nextIdx,
+                        indexText: String(nextIdx),
                         marginPerIndex: Number(lastTrip.marginPerIndex) || 0,
                         photo: ''
                     });
@@ -2303,52 +2311,10 @@
                     this.syncRowSummaryFromTrips(row);
                     this.rows = [...this.rows];
                     this.saveState();
+                    this.showToast('Foto surat jalan dihapus', 'info');
                 },
 
-                onTripMaterialChange(row, trip) {
-                    const mat = this.materials.find(m => m.id === trip.materialId);
-                    if (mat) {
-                        const computed = this.computeRowMarginFromMaterial(mat, trip.index);
-                        if (computed !== null) {
-                            trip.marginPerIndex = computed;
-                        }
-                    }
-                    this.syncRowSummaryFromTrips(row);
-                    this.saveState();
-                },
-
-                updateTripDecimalField(row, trip, fieldName, rawInput) {
-                    const cleaned = String(rawInput || '').replace(/[^0-9.,]/g, '').replace(',', '.');
-                    const parts = cleaned.split('.');
-                    const validStr = parts.length > 2 ? parts[0] + '.' + parts.slice(1).join('') : cleaned;
-                    const num = parseFloat(validStr);
-                    trip[fieldName] = Number.isFinite(num) ? num : 0;
-
-                    if (fieldName === 'index' && trip.materialId) {
-                        const mat = this.materials.find(m => m.id === trip.materialId);
-                        if (mat && mat.basis === 'rit') {
-                            const computed = this.computeRowMarginFromMaterial(mat, trip.index);
-                            if (computed !== null) {
-                                trip.marginPerIndex = computed;
-                            }
-                        }
-                    }
-                    this.syncRowSummaryFromTrips(row);
-                    this.saveState();
-                },
-
-                updateTripRupiahField(row, trip, fieldName, event) {
-                    const raw = String(event.target.value || '');
-                    const isNeg = raw.trim().startsWith('-');
-                    const digitsOnly = raw.replace(/\D/g, '');
-                    const numericVal = digitsOnly ? parseInt(digitsOnly, 10) * (isNeg ? -1 : 1) : 0;
-                    trip[fieldName] = numericVal;
-                    event.target.value = this.formatRupiahInput(numericVal);
-                    this.syncRowSummaryFromTrips(row);
-                    this.saveState();
-                },
-
-                // Upload foto langsung untuk Rit tertentu pada armada + AI OCR Otomatis
+                // Upload foto langsung untuk Rit tertentu pada armada
                 async handleTripPhotoUpload(event, rowIdx, tripIdx) {
                     const file = event.target.files?.[0];
                     if (!file) return;
@@ -2364,8 +2330,10 @@
                         this.syncRowSummaryFromTrips(row);
                         this.rows = [...this.rows];
                         this.saveState();
-                        this.showToast(`Foto Rit #${tripIdx + 1} dilampirkan, AI membaca data surat jalan...`);
-                        await this.scanTripPhotoWithAI(row, tripIdx);
+                        this.$nextTick(() => {
+                            if (window.lucide) lucide.createIcons();
+                        });
+                        this.showToast(`Foto Rit #${tripIdx + 1} berhasil dilampirkan`);
                     } catch (err) {
                         this.showToast(err.message || 'Gagal mengunggah gambar', 'info');
                     } finally {
@@ -2373,7 +2341,7 @@
                     }
                 },
 
-                // Single or multiple photo upload directly on a vehicle row (each photo = 1 trip slot with AI OCR)
+                // Single or multiple photo upload directly on a vehicle row (each photo = 1 trip slot)
                 async handlePhotoUpload(event, rowIdx) {
                     const files = Array.from(event.target.files || []);
                     if (files.length === 0) return;
@@ -2383,13 +2351,11 @@
 
                     try {
                         const trips = this.getRowTrips(row);
-                        const addedTripIndices = [];
                         for (const file of files) {
                             const result = await this.compressImageFile(file);
                             const emptySlotIdx = trips.findIndex(t => !t.photo);
                             if (emptySlotIdx >= 0) {
                                 trips[emptySlotIdx].photo = result.dataUrl;
-                                addedTripIndices.push(emptySlotIdx);
                             } else {
                                 const lastTrip = trips[trips.length - 1] || {
                                     materialId: row.materialId || 'mat-pasir',
@@ -2403,185 +2369,19 @@
                                     marginPerIndex: Number(lastTrip.marginPerIndex) || 0,
                                     photo: result.dataUrl
                                 });
-                                addedTripIndices.push(trips.length - 1);
                             }
                         }
                         this.syncRowSummaryFromTrips(row);
                         this.rows = [...this.rows];
                         this.saveState();
-                        this.showToast(`${files.length} foto surat jalan ditambahkan, AI membaca nama supir & data...`);
-
-                        for (const tIdx of addedTripIndices) {
-                            await this.scanTripPhotoWithAI(row, tIdx);
-                        }
+                        this.$nextTick(() => {
+                            if (window.lucide) lucide.createIcons();
+                        });
+                        this.showToast(`${files.length} foto surat jalan ditambahkan`);
                     } catch (err) {
                         this.showToast(err.message || 'Gagal mengunggah gambar', 'info');
                     } finally {
                         event.target.value = '';
-                    }
-                },
-
-                // Gemini Vision AI: Ekstrak Nama Supir, Nomor Plat, Material & Index dari foto surat jalan
-                async extractDeliverySlipWithAI(dataUrl) {
-                    if (!dataUrl || !dataUrl.includes(',')) return null;
-                    const base64Data = dataUrl.split(',')[1];
-                    const mimeMatch = dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,/);
-                    const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
-
-                    const materialNames = this.materials.map(m => `${m.id} (${m.name})`).join(', ');
-                    const prompt = `Baca foto surat jalan / nota pengiriman material tambang ini secara teliti.
-Ekstrak informasi berikut dalam format JSON:
-1. driverName: Nama supir / pengemudi yang tertera di surat jalan (string kosong "" jika tidak terbaca).
-2. plateNumber: Nomor polisi / plat kendaraan (contoh: "B 1234 XYZ", string kosong "" jika tidak ada).
-3. materialHint: Jenis material yang dikirim ("pasir", "limestone", atau nama material lainnya, string kosong "" jika tidak jelas).
-4. indexValue: Angka index / kubikasi / m3 yang tertulis pada surat jalan (angka desimal, misal 8 atau 7.5, atau 0 jika tidak tertulis).
-
-Daftar material yang tersedia di sistem: ${materialNames}.`;
-
-                    const payload = {
-                        contents: [{
-                            role: 'user',
-                            parts: [
-                                { text: prompt },
-                                {
-                                    inlineData: {
-                                        mimeType: mimeType,
-                                        data: base64Data
-                                    }
-                                }
-                            ]
-                        }],
-                        generationConfig: {
-                            responseMimeType: 'application/json',
-                            responseSchema: {
-                                type: 'OBJECT',
-                                properties: {
-                                    driverName: { type: 'STRING' },
-                                    plateNumber: { type: 'STRING' },
-                                    materialHint: { type: 'STRING' },
-                                    indexValue: { type: 'NUMBER' }
-                                },
-                                required: ['driverName', 'plateNumber', 'materialHint', 'indexValue']
-                            }
-                        }
-                    };
-
-                    const apiKey = "";
-                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-                    const delays = [1000, 2000, 4000];
-                    for (let attempt = 0; attempt <= delays.length; attempt++) {
-                        try {
-                            const response = await fetch(apiUrl, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify(payload)
-                            });
-                            if (!response.ok) {
-                                if (attempt < delays.length) {
-                                    await new Promise(r => setTimeout(r, delays[attempt]));
-                                    continue;
-                                }
-                                return null;
-                            }
-                            const result = await response.json();
-                            const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                            if (!rawText) return null;
-                            return JSON.parse(rawText);
-                        } catch (e) {
-                            if (attempt < delays.length) {
-                                await new Promise(r => setTimeout(r, delays[attempt]));
-                            } else {
-                                return null;
-                            }
-                        }
-                    }
-                    return null;
-                },
-
-                matchMaterialIdFromHint(hintText) {
-                    const q = String(hintText || '').toLowerCase().trim();
-                    if (!q) return '';
-                    const exact = this.materials.find(m => m.name.toLowerCase().includes(q) || q.includes(m.name.toLowerCase()));
-                    if (exact) return exact.id;
-                    if (q.includes('pasir')) {
-                        const p = this.materials.find(m => m.id.includes('pasir') || m.name.toLowerCase().includes('pasir'));
-                        if (p) return p.id;
-                    }
-                    if (q.includes('lime') || q.includes('batu') || q.includes('kapur') || q.includes('limb')) {
-                        const l = this.materials.find(m => m.id.includes('limestone') || m.name.toLowerCase().includes('lime'));
-                        if (l) return l.id;
-                    }
-                    return '';
-                },
-
-                async scanTripPhotoWithAI(row, tripIdx) {
-                    if (!row) return;
-                    const trips = this.getRowTrips(row);
-                    const trip = trips[tripIdx];
-                    if (!trip || !trip.photo) return;
-
-                    trip.aiScanning = true;
-                    this.aiScanningCount++;
-                    this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
-
-                    try {
-                        const extracted = await this.extractDeliverySlipWithAI(trip.photo);
-                        if (!extracted) {
-                            this.showToast('AI belum dapat membaca teks pada foto ini, silakan isi manual', 'info');
-                            return;
-                        }
-
-                        const detectedDriver = String(extracted.driverName || '').trim();
-                        const detectedPlate = String(extracted.plateNumber || '').toUpperCase().trim();
-                        const detectedIndex = Number(extracted.indexValue) || 0;
-                        const matchedMatId = this.matchMaterialIdFromHint(extracted.materialHint);
-
-                        if (detectedDriver && !row.driverName) {
-                            row.driverName = detectedDriver;
-                        }
-                        if (detectedPlate && !row.plateNumber) {
-                            row.plateNumber = detectedPlate;
-                        }
-                        if (matchedMatId) {
-                            trip.materialId = matchedMatId;
-                            const mat = this.materials.find(m => m.id === matchedMatId);
-                            if (mat) {
-                                const computed = this.computeRowMarginFromMaterial(mat, detectedIndex > 0 ? detectedIndex : trip.index);
-                                if (computed !== null) trip.marginPerIndex = computed;
-                            }
-                        }
-                        if (detectedIndex > 0) {
-                            trip.index = detectedIndex;
-                            const mat = this.materials.find(m => m.id === trip.materialId);
-                            if (mat && mat.basis === 'rit') {
-                                const computed = this.computeRowMarginFromMaterial(mat, trip.index);
-                                if (computed !== null) trip.marginPerIndex = computed;
-                            }
-                        }
-
-                        this.syncRowSummaryFromTrips(row);
-                        this.rows = [...this.rows];
-                        this.saveState();
-
-                        const infoParts = [];
-                        if (detectedDriver) infoParts.push(`Supir: ${detectedDriver}`);
-                        if (detectedPlate) infoParts.push(`Plat: ${detectedPlate}`);
-                        if (detectedIndex > 0) infoParts.push(`Index: ${this.formatNumber(detectedIndex)}`);
-
-                        if (infoParts.length > 0) {
-                            this.showToast(`AI Terbaca → ${infoParts.join(' | ')}`);
-                        } else {
-                            this.showToast('Foto dipindai AI, tulisan nama supir/plat tidak terdeteksi', 'info');
-                        }
-
-                        if (detectedDriver || detectedPlate) {
-                            this.onArmadaIdentityBlur(row);
-                        }
-                    } finally {
-                        trip.aiScanning = false;
-                        this.aiScanningCount = Math.max(0, this.aiScanningCount - 1);
-                        this.$nextTick(() => { if (window.lucide) lucide.createIcons(); });
                     }
                 },
 
@@ -3073,7 +2873,8 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
 
                 // Batch Multi-Photo Upload Modal Handlers
                 async handleBatchPhotoFiles(event) {
-                    const files = Array.from(event.target.files || []);
+                    const inputEl = event?.target;
+                    const files = Array.from(inputEl?.files || []);
                     if (files.length === 0) return;
 
                     try {
@@ -3082,7 +2883,7 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                         for (let i = 0; i < files.length; i++) {
                             const compressed = await this.compressImageFile(files[i]);
                             const targetRow = this.rows[startIdx + i];
-                            const itemObj = {
+                            newItems.push({
                                 uid: 'bp-' + Date.now() + '-' + i + '-' + Math.random(),
                                 fileName: files[i].name,
                                 dataUrl: compressed.dataUrl,
@@ -3090,57 +2891,18 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                                 targetRowId: targetRow ? String(targetRow.id) : '__NEW__',
                                 newPlate: '',
                                 newDriver: '',
-                                newNote: '',
-                                detectedMaterialId: '',
-                                detectedIndex: 0
-                            };
-                            this.batchPhotoModal.items.push(itemObj);
-                            newItems.push(itemObj);
+                                newNote: ''
+                            });
                         }
+                        this.batchPhotoModal.items = [...this.batchPhotoModal.items, ...newItems];
                         this.batchPhotoModal.show = true;
                         this.$nextTick(() => {
                             if (window.lucide) lucide.createIcons();
                         });
-
-                        this.showToast(`AI sedang membaca nama supir & plat dari ${newItems.length} foto...`);
-                        for (const item of newItems) {
-                            this.aiScanningCount++;
-                            try {
-                                const extracted = await this.extractDeliverySlipWithAI(item.dataUrl);
-                                if (extracted) {
-                                    const dDriver = String(extracted.driverName || '').trim();
-                                    const dPlate = String(extracted.plateNumber || '').toUpperCase().trim();
-                                    const dIndex = Number(extracted.indexValue) || 0;
-                                    const mMatId = this.matchMaterialIdFromHint(extracted.materialHint);
-
-                                    if (dDriver) item.newDriver = dDriver;
-                                    if (dPlate) item.newPlate = dPlate;
-                                    if (mMatId) item.detectedMaterialId = mMatId;
-                                    if (dIndex > 0) item.detectedIndex = dIndex;
-
-                                    const dKey = this.normalizeDriverKey(dDriver);
-                                    const pKey = this.normalizePlateKey(dPlate);
-                                    if (dKey || pKey) {
-                                        const matchingRow = this.rows.find(r =>
-                                            (dKey && this.normalizeDriverKey(r.driverName) === dKey) ||
-                                            (pKey && this.normalizePlateKey(r.plateNumber) === pKey)
-                                        );
-                                        if (matchingRow) {
-                                            item.targetRowId = String(matchingRow.id);
-                                        } else {
-                                            item.targetRowId = '__NEW__';
-                                        }
-                                    }
-                                }
-                            } finally {
-                                this.aiScanningCount = Math.max(0, this.aiScanningCount - 1);
-                            }
-                        }
-                        this.showToast('AI selesai membaca foto surat jalan!');
                     } catch (err) {
                         this.showToast(err.message || 'Gagal memuat foto surat jalan', 'info');
                     } finally {
-                        event.target.value = '';
+                        if (inputEl) inputEl.value = '';
                     }
                 },
 
@@ -3177,30 +2939,23 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                     let assignedCount = 0;
 
                     this.batchPhotoModal.items.forEach((item, idx) => {
-                        const matIdToUse = item.detectedMaterialId || 'mat-pasir';
-                        const indexToUse = item.detectedIndex > 0 ? item.detectedIndex : 8;
-                        const matObj = this.materials.find(m => m.id === matIdToUse);
-                        const marginToUse = matObj
-                            ? (this.computeRowMarginFromMaterial(matObj, indexToUse) ?? 5000)
-                            : 5000;
-
                         if (item.targetRowId === '__NEW__') {
                             const newNum = updatedRows.length + 1;
                             const newRow = this.normalizeRow({
                                 id: Date.now() + idx + Math.random(),
-                                materialId: matIdToUse,
+                                materialId: 'mat-pasir',
                                 plateNumber: (item.newPlate || '').toUpperCase(),
                                 driverName: item.newDriver || '',
                                 note: item.newNote || ('Armada ' + String(newNum).padStart(2, '0')),
                                 mobil: 1,
                                 rit: 1,
-                                index: indexToUse,
-                                marginPerIndex: marginToUse,
+                                index: 8,
+                                marginPerIndex: 5000,
                                 trips: [{
                                     uid: 'tr-' + Date.now() + '-' + idx + '-' + Math.random(),
-                                    materialId: matIdToUse,
-                                    index: indexToUse,
-                                    marginPerIndex: marginToUse,
+                                    materialId: 'mat-pasir',
+                                    index: 8,
+                                    marginPerIndex: 5000,
                                     photo: item.dataUrl
                                 }]
                             }, newNum);
@@ -3212,38 +2967,21 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                                 targetRow = updatedRows[idx];
                             }
                             if (targetRow) {
-                                if (item.newDriver && !targetRow.driverName) targetRow.driverName = item.newDriver;
-                                if (item.newPlate && !targetRow.plateNumber) targetRow.plateNumber = item.newPlate.toUpperCase();
-
                                 const trips = this.getRowTrips(targetRow);
                                 const emptySlot = trips.find(t => !t.photo);
                                 if (emptySlot) {
                                     emptySlot.photo = item.dataUrl;
-                                    if (item.detectedMaterialId) emptySlot.materialId = item.detectedMaterialId;
-                                    if (item.detectedIndex > 0) emptySlot.index = item.detectedIndex;
-                                    const tMat = this.materials.find(m => m.id === emptySlot.materialId);
-                                    if (tMat) {
-                                        const comp = this.computeRowMarginFromMaterial(tMat, emptySlot.index);
-                                        if (comp !== null) emptySlot.marginPerIndex = comp;
-                                    }
                                 } else {
                                     const lastTrip = trips[trips.length - 1] || {
                                         materialId: targetRow.materialId || 'mat-pasir',
                                         index: 8,
                                         marginPerIndex: 5000
                                     };
-                                    const nextMatId = item.detectedMaterialId || lastTrip.materialId || '';
-                                    const nextIdx = item.detectedIndex > 0 ? item.detectedIndex : (this.parseDecimal(lastTrip.index) || 8);
-                                    const nextMatObj = this.materials.find(m => m.id === nextMatId);
-                                    const nextMargin = nextMatObj
-                                        ? (this.computeRowMarginFromMaterial(nextMatObj, nextIdx) ?? (Number(lastTrip.marginPerIndex) || 0))
-                                        : (Number(lastTrip.marginPerIndex) || 0);
-
                                     trips.push({
                                         uid: 'tr-' + Date.now() + '-' + idx + '-' + Math.random(),
-                                        materialId: nextMatId,
-                                        index: nextIdx,
-                                        marginPerIndex: nextMargin,
+                                        materialId: lastTrip.materialId || '',
+                                        index: this.parseDecimal(lastTrip.index) || 8,
+                                        marginPerIndex: Number(lastTrip.marginPerIndex) || 0,
                                         photo: item.dataUrl
                                     });
                                 }
@@ -3260,7 +2998,7 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                     this.$nextTick(() => {
                         if (window.lucide) lucide.createIcons();
                     });
-                    this.showToast(`${assignedCount} foto surat jalan berhasil diterapkan & dikelompokkan per armada`);
+                    this.showToast(`${assignedCount} foto surat jalan berhasil diterapkan ke tabel armada`);
                 },
 
                 calcTripTotal(trip) {
@@ -3581,6 +3319,69 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                     this.saveState();
                 },
 
+                onTripMaterialChange(row, trip) {
+                    if (!trip) return;
+                    const mat = this.materials.find(m => m.id === trip.materialId);
+                    if (mat) {
+                        const computed = this.computeRowMarginFromMaterial(mat, trip.index);
+                        if (computed !== null) {
+                            trip.marginPerIndex = computed;
+                        }
+                    }
+                    this.syncRowSummaryFromTrips(row);
+                    this.saveState();
+                },
+
+                updateTripDecimalField(row, trip, fieldName, inputEl) {
+                    if (!trip || !inputEl) return;
+                    const cleaned = String(inputEl.value ?? '').replace(/[^0-9.,]/g, '');
+                    if (inputEl.value !== cleaned) {
+                        inputEl.value = cleaned;
+                    }
+                    trip[fieldName + 'Text'] = cleaned;
+                    const parsed = this.parseDecimal(cleaned);
+                    trip[fieldName] = parsed;
+
+                    if (fieldName === 'index' && parsed > 0) {
+                        const mat = this.materials.find(m => m.id === trip.materialId);
+                        if (mat && mat.basis === 'rit') {
+                            const computed = this.computeRowMarginFromMaterial(mat, parsed);
+                            if (computed !== null) {
+                                trip.marginPerIndex = computed;
+                            }
+                        }
+                    }
+                    this.syncRowSummaryFromTrips(row);
+                    this.saveState();
+                },
+
+                commitTripDecimalField(row, trip, fieldName, inputEl) {
+                    if (!trip) return;
+                    const rawText = inputEl ? inputEl.value : trip[fieldName + 'Text'];
+                    const parsed = (rawText === '' || rawText === undefined)
+                        ? 0
+                        : this.parseDecimal(rawText);
+                    trip[fieldName] = parsed;
+                    trip[fieldName + 'Text'] = String(parsed);
+                    if (inputEl) {
+                        inputEl.value = String(parsed);
+                    }
+                    this.syncRowSummaryFromTrips(row);
+                    this.saveState();
+                },
+
+                updateTripRupiahField(row, trip, fieldName, event) {
+                    if (!trip || !event) return;
+                    const raw = String(event.target.value || '');
+                    const isNeg = raw.trim().startsWith('-');
+                    const digitsOnly = raw.replace(/\D/g, '');
+                    const numericVal = digitsOnly ? parseInt(digitsOnly, 10) * (isNeg ? -1 : 1) : 0;
+                    trip[fieldName] = numericVal;
+                    event.target.value = this.formatRupiahInput(numericVal);
+                    this.syncRowSummaryFromTrips(row);
+                    this.saveState();
+                },
+
                 applyMaterialToMatchingRows(mat) {
                     let count = 0;
                     this.rows.forEach(row => {
@@ -3889,6 +3690,13 @@ Daftar material yang tersedia di sistem: ${materialNames}.`;
                             },
                             onWorkspaceUpdate: (draft) => {
                                 if (!draft || this.batchPhotoModal.show) return;
+                                // Hindari menimpa foto lokal di layar jika draft cloud tidak memiliki foto sementara layar sudah memiliki foto
+                                const localHasPhotos = this.rows.some(r => Array.isArray(r.trips) && r.trips.some(t => Boolean(t.photo)));
+                                const draftHasPhotos = Array.isArray(draft.rows) && draft.rows.some(r =>
+                                    (Array.isArray(r.trips) && r.trips.some(t => Boolean(t.photo))) || Boolean(r.photo)
+                                );
+                                if (localHasPhotos && !draftHasPhotos) return;
+
                                 this.isApplyingRemoteWorkspace = true;
                                 try {
                                     if (draft.workingDays) this.workingDays = draft.workingDays;
