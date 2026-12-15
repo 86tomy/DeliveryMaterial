@@ -4,37 +4,38 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kalkulator Operasional Angkutan Material</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if (window.tailwind) {
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'sans-serif'],
+                            mono: ['JetBrains Mono', 'monospace'],
+                        },
+                        colors: {
+                            slate: {
+                                850: '#151e2e',
+                                900: '#0f172a',
+                                950: '#090d16',
+                            }
+                        }
+                    }
+                }
+            };
+        }
+    </script>
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Alpine.js -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
-
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        slate: {
-                            850: '#151e2e',
-                            900: '#0f172a',
-                            950: '#090d16',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
 
     <style>
         ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -563,11 +564,7 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-3 mb-4">
-            <div class="border border-slate-300 rounded p-2.5 bg-slate-50">
-                <span class="text-[10px] uppercase tracking-wider text-slate-500 block font-semibold">Total Unit Mobil</span>
-                <span class="text-sm font-bold font-mono text-slate-950" x-text="formatNumber(printData.totals?.totalMobil || 0) + ' Unit'"></span>
-            </div>
+        <div class="grid grid-cols-2 gap-3 mb-4">
             <div class="border border-slate-300 rounded p-2.5 bg-slate-50">
                 <span class="text-[10px] uppercase tracking-wider text-slate-500 block font-semibold">Total Ritase</span>
                 <span class="text-sm font-bold font-mono text-slate-950" x-text="formatNumber(printData.totals?.totalRitase || 0) + ' Rit'"></span>
@@ -587,7 +584,6 @@
                         <th class="border border-slate-400 py-1.5 px-2.5 text-left">Jenis Material</th>
                         <th class="border border-slate-400 py-1.5 px-2.5 text-left">No. Plat &amp; Supir</th>
                         <th class="border border-slate-400 py-1.5 px-2.5 text-left">Armada / Ket</th>
-                        <th class="border border-slate-400 py-1.5 px-2 text-center w-14">Mobil</th>
                         <th class="border border-slate-400 py-1.5 px-2 text-center w-14">Rit</th>
                         <th class="border border-slate-400 py-1.5 px-2 text-center w-16">Index/Rit</th>
                         <th class="border border-slate-400 py-1.5 px-2.5 text-right w-28">Total Volume</th>
@@ -603,18 +599,16 @@
                                 <span class="text-slate-600 block text-[10px]" x-show="r.driverName" x-text="'Supir: ' + r.driverName"></span>
                             </td>
                             <td class="border border-slate-400 py-1.5 px-2.5 text-slate-700" x-text="r.note || '-'"></td>
-                            <td class="border border-slate-400 py-1.5 px-2 text-center font-mono" x-text="formatNumber(r.mobil)"></td>
-                            <td class="border border-slate-400 py-1.5 px-2 text-center font-mono" x-text="formatNumber(r.rit)"></td>
+                            <td class="border border-slate-400 py-1.5 px-2 text-center font-mono" x-text="formatNumber((Number(r.mobil) || 1) * (parseDecimal(r.rit) || 0))"></td>
                             <td class="border border-slate-400 py-1.5 px-2 text-center font-mono" x-text="isPasirPrintRow(r) ? '-' : formatNumber(r.index)"></td>
                             <td class="border border-slate-400 py-1.5 px-2.5 text-right font-mono font-bold"
-                                x-text="isPasirPrintRow(r) ? (formatNumber((Number(r.mobil) || 0) * (parseDecimal(r.rit) || 0)) + ' Rit') : (formatNumber((Number(r.mobil) || 0) * (parseDecimal(r.rit) || 0) * (parseDecimal(r.index) || 0)) + ' m³')"></td>
+                                x-text="isPasirPrintRow(r) ? (formatNumber((Number(r.mobil) || 1) * (parseDecimal(r.rit) || 0)) + ' Rit') : (formatNumber((Number(r.mobil) || 1) * (parseDecimal(r.rit) || 0) * (parseDecimal(r.index) || 0)) + ' m³')"></td>
                         </tr>
                     </template>
                 </tbody>
                 <tfoot>
                     <tr class="bg-slate-100 font-bold">
                         <td colspan="4" class="border border-slate-400 py-1.5 px-2.5 text-right uppercase">Total Pengiriman</td>
-                        <td class="border border-slate-400 py-1.5 px-2 text-center font-mono" x-text="formatNumber(printData.totals?.totalMobil || 0)"></td>
                         <td class="border border-slate-400 py-1.5 px-2 text-center font-mono" x-text="formatNumber(printData.totals?.totalRitase || 0)"></td>
                         <td class="border border-slate-400 py-1.5 px-2 text-center font-mono">-</td>
                         <td class="border border-slate-400 py-1.5 px-2.5 text-right font-mono" x-text="formatNumber(printData.totals?.totalVolume || 0) + ' m³'"></td>
@@ -968,7 +962,7 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-7 sm:grid-cols-10 md:grid-cols-16 lg:grid-cols-[repeat(16,minmax(0,1fr))] gap-1.5">
+                    <div class="grid grid-cols-7 sm:grid-cols-10 md:grid-cols-12 lg:grid-cols-[repeat(16,minmax(0,1fr))] gap-1.5">
                         <template x-for="calDay in calendarDaysList" :key="calDay.iso">
                             <button @click="selectCalendarDate(calDay.iso)"
                                     :disabled="calDay.isDisabled"
