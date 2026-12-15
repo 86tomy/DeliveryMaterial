@@ -468,7 +468,7 @@
                         <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                         <span>Cetak Laporan</span>
                     </button>
-                    <button @click="loadRecordToEditor(detailModal.record); detailModal.show = false;"
+                    <button @click="await loadRecordToEditor(detailModal.record); detailModal.show = false;"
                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
                         <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
                         <span>Buka & Edit</span>
@@ -1766,7 +1766,7 @@
     <script type="module">
         import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const USER_FIREBASE_CONFIG = {
             apiKey: "AIzaSyAt0B3ooclnS60XatEGr4ZIGaPYlqyk11w",
@@ -1786,7 +1786,7 @@
             unsubscribeRecords: null,
             unsubscribeWorkspace: null,
             lastCallbacks: null,
-
+            photoCache: new Map(),
             resolveFirebaseConfig() {
                 if (window.__CUSTOM_FIREBASE_CONFIG__) {
                     return window.__CUSTOM_FIREBASE_CONFIG__;
@@ -1843,25 +1843,56 @@
             },
 
             async hydrateRecordPhotos(rec) {
-                if (!this.db || !rec || !Array.isArray(rec.rows)) return rec;
-                const { getDoc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+                if (!rec || !Array.isArray(rec.rows)) return rec;
                 const cloned = JSON.parse(JSON.stringify(rec));
 
                 for (const row of cloned.rows) {
                     if (Array.isArray(row.trips)) {
                         for (const trip of row.trips) {
-                            if (trip.photoRef && !trip.photo) {
-                                try {
-                                    const photoDoc = await getDoc(doc(this.db, 'trip_photos', trip.photoRef));
-                                    if (photoDoc.exists()) {
-                                        trip.photo = photoDoc.data().dataUrl || '';
-                                    }
-                                } catch (e) {}
+                            if (trip.photo && trip.photo.startsWith('data:image')) {
+                                if (trip.photoRef) {
+                                    this.photoCache.set(trip.photoRef, trip.photo);
+                                }
+                                continue;
+                            }
+                            if (trip.photoRef) {
+                                if (this.photoCache.has(trip.photoRef)) {
+                                    trip.photo = this.photoCache.get(trip.photoRef);
+                                } else if (this.db) {
+                                    try {
+                                        const photoDoc = await getDoc(doc(this.db, 'trip_photos', trip.photoRef));
+                                        if (photoDoc.exists()) {
+                                            const dataUrl = photoDoc.data().dataUrl || '';
+                                            if (dataUrl) {
+                                                this.photoCache.set(trip.photoRef, dataUrl);
+                                                trip.photo = dataUrl;
+                                            }
+                                        }
+                                    } catch (e) {}
+                                }
                             }
                         }
                         const synced = row.trips.map(t => t.photo).filter(Boolean);
                         row.photo = synced[0] || '';
                         row.photos = synced;
+                    }
+                }
+
+                if (cloned.payments?.investor?.proofPhotoRef && !cloned.payments.investor.proofPhoto) {
+                    const proofRef = cloned.payments.investor.proofPhotoRef;
+                    if (this.photoCache.has(proofRef)) {
+                        cloned.payments.investor.proofPhoto = this.photoCache.get(proofRef);
+                    } else if (this.db) {
+                        try {
+                            const proofDoc = await getDoc(doc(this.db, 'trip_photos', proofRef));
+                            if (proofDoc.exists()) {
+                                const dataUrl = proofDoc.data().dataUrl || '';
+                                if (dataUrl) {
+                                    this.photoCache.set(proofRef, dataUrl);
+                                    cloned.payments.investor.proofPhoto = dataUrl;
+                                }
+                            }
+                        } catch (e) {}
                     }
                 }
                 return cloned;
@@ -1922,7 +1953,8 @@
                         if (Array.isArray(row.trips)) {
                             for (const trip of row.trips) {
                                 if (trip.photo && trip.photo.startsWith('data:image')) {
-                                    const photoId = `${payload.date}_${trip.uid || ('p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8))}`;
+                                    const photoId = trip.photoRef || `${payload.date}_${trip.uid || ('p-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8))}`;
+                                    this.photoCache.set(photoId, trip.photo);
                                     await setDoc(doc(this.db, 'trip_photos', photoId), {
                                         date: payload.date,
                                         dataUrl: trip.photo,
@@ -1938,7 +1970,8 @@
 
                 // Pastikan bukti bayar investor juga tidak membebani dokumen jika terlalu besar
                 if (payload.payments?.investor?.proofPhoto && payload.payments.investor.proofPhoto.startsWith('data:image')) {
-                    const proofId = `proof_${payload.date}`;
+                    const proofId = payload.payments.investor.proofPhotoRef || `proof_${payload.date}`;
+                    this.photoCache.set(proofId, payload.payments.investor.proofPhoto);
                     await setDoc(doc(this.db, 'trip_photos', proofId), {
                         date: payload.date,
                         dataUrl: payload.payments.investor.proofPhoto,
@@ -3407,14 +3440,14 @@
                     this.onActiveDateChange();
                 },
 
-                onActiveDateChange() {
+                async onActiveDateChange() {
                     if (!this.activeDate) {
                         this.activeDate = this.getTodayLocalISO();
                     }
                     this.calendarMonth = this.activeDate.slice(0, 7);
                     const existing = this.dailyRecords.find(r => r.date === this.activeDate);
                     if (existing) {
-                        this.loadRecordToEditor(existing, false);
+                        await this.loadRecordToEditor(existing, false);
                         this.showToast(`Melanjutkan data ${this.formatFullDateID(this.activeDate)}`);
                     } else {
                         this.resetFormForNewDate();
@@ -3423,6 +3456,94 @@
                             if (window.lucide) lucide.createIcons();
                         });
                         this.showToast(`Memulai form baru untuk ${this.formatFullDateID(this.activeDate)}`, 'info');
+                    }
+                },
+
+                resetFormForNewDate() {
+                    const def = this.getDefaultData();
+                    this.dailyNote = '';
+                    this.rows = def.rows.map((r, i) => this.normalizeRow(r, i));
+                },
+
+                askCreateNewForActiveDate() {
+                    const targetDate = this.activeDate || this.getTodayLocalISO();
+                    this.confirmModal = {
+                        show: true,
+                        title: 'Buat Baru untuk Tanggal Ini?',
+                        message: `Seluruh baris armada, foto surat jalan, dan catatan pada tanggal ${this.formatFullDateID(targetDate)} akan dikosongkan menjadi form baru yang bersih. Tanggal lain tetap aman.`,
+                        onConfirm: () => {
+                            this.resetFormForNewDate();
+                            this.saveState();
+                            this.$nextTick(() => {
+                                if (window.lucide) lucide.createIcons();
+                            });
+                            this.showToast(`Form baru disiapkan untuk ${this.formatFullDateID(targetDate)}`);
+                        }
+                    };
+                },
+
+                async loadRecordToEditor(rec, switchToOperasional = true) {
+                    if (!rec) return;
+                    this.isApplyingRemoteWorkspace = true;
+                    try {
+                        let sourceRec = JSON.parse(JSON.stringify(rec));
+
+                        // Pertahankan foto lokal yang sudah ada di memori jika photoRef cocok
+                        const localPhotoMap = new Map();
+                        this.rows.forEach(r => {
+                            if (Array.isArray(r.trips)) {
+                                r.trips.forEach(t => {
+                                    if (t.photo && t.photo.startsWith('data:image')) {
+                                        if (t.photoRef) localPhotoMap.set(t.photoRef, t.photo);
+                                        if (t.uid) localPhotoMap.set(t.uid, t.photo);
+                                    }
+                                });
+                            }
+                        });
+
+                        if (window.FirebaseBridge && this.cloudStatus === 'connected') {
+                            try {
+                                sourceRec = await window.FirebaseBridge.hydrateRecordPhotos(sourceRec);
+                            } catch (e) {}
+                        }
+
+                        if (Array.isArray(sourceRec.rows)) {
+                            sourceRec.rows.forEach(r => {
+                                if (Array.isArray(r.trips)) {
+                                    r.trips.forEach(t => {
+                                        if (!t.photo) {
+                                            t.photo = (t.photoRef && localPhotoMap.get(t.photoRef)) ||
+                                                      (t.uid && localPhotoMap.get(t.uid)) ||
+                                                      '';
+                                        }
+                                    });
+                                }
+                            });
+                        }
+
+                        this.activeDate = sourceRec.date || this.getTodayLocalISO();
+                        this.calendarMonth = this.activeDate.slice(0, 7);
+                        this.dailyNote = sourceRec.dailyNote || '';
+                        if (sourceRec.workingDays) this.workingDays = sourceRec.workingDays;
+                        if (sourceRec.splitLabels) this.splitLabels = JSON.parse(JSON.stringify(sourceRec.splitLabels));
+                        if (Array.isArray(sourceRec.materials) && sourceRec.materials.length > 0) {
+                            this.materials = JSON.parse(JSON.stringify(sourceRec.materials));
+                        }
+                        this.rows = Array.isArray(sourceRec.rows) && sourceRec.rows.length > 0
+                            ? sourceRec.rows.map((r, i) => this.normalizeRow(r, i))
+                            : this.getDefaultData().rows.map((r, i) => this.normalizeRow(r, i));
+
+                        if (switchToOperasional) {
+                            this.switchTab('operasional');
+                            this.showToast(`Memuat data ${this.formatFullDateID(this.activeDate)}`);
+                        }
+                    } finally {
+                        setTimeout(() => {
+                            this.isApplyingRemoteWorkspace = false;
+                        }, 300);
+                        this.$nextTick(() => {
+                            if (window.lucide) lucide.createIcons();
+                        });
                     }
                 },
 
@@ -3549,6 +3670,15 @@
                     if (window.FirebaseBridge && this.cloudStatus === 'connected') {
                         try {
                             await window.FirebaseBridge.saveDailyRecord(snapshot);
+                            // Sinkronkan juga draft workspace agar listener remote tidak menimpa data yang baru disimpan
+                            await window.FirebaseBridge.saveWorkspaceDraft({
+                                activeDate: this.activeDate,
+                                dailyNote: this.dailyNote,
+                                workingDays: this.workingDays,
+                                splitLabels: this.splitLabels,
+                                materials: this.materials,
+                                rows: this.rows
+                            });
                             this.showToast(`Data ${this.formatFullDateID(this.activeDate)} tersimpan ke Cloud!`);
                         } catch (err) {
                             this.showToast('Gagal menyimpan ke Cloud: ' + err.message, 'info');
@@ -3606,17 +3736,57 @@
                                 });
                             },
                             onRecordsUpdate: (recordsList) => {
-                                this.dailyRecords = recordsList.map(rec => ({
-                                    ...rec,
-                                    rows: Array.isArray(rec.rows) ? rec.rows.map((r, i) => this.normalizeRow(r, i)) : []
-                                }));
+                                // Pertahankan foto yang sudah ada di memori agar tidak hilang saat snapshot Firestore masuk
+                                const existingPhotoMap = new Map();
+                                this.dailyRecords.forEach(existingRec => {
+                                    (existingRec.rows || []).forEach(r => {
+                                        (r.trips || []).forEach(t => {
+                                            if (t.photo && t.photo.startsWith('data:image')) {
+                                                if (t.photoRef) existingPhotoMap.set(t.photoRef, t.photo);
+                                                if (t.uid) existingPhotoMap.set(t.uid, t.photo);
+                                            }
+                                        });
+                                    });
+                                });
+                                this.rows.forEach(r => {
+                                    (r.trips || []).forEach(t => {
+                                        if (t.photo && t.photo.startsWith('data:image')) {
+                                            if (t.photoRef) existingPhotoMap.set(t.photoRef, t.photo);
+                                            if (t.uid) existingPhotoMap.set(t.uid, t.photo);
+                                        }
+                                    });
+                                });
+
+                                this.dailyRecords = recordsList.map(rec => {
+                                    const normRows = Array.isArray(rec.rows)
+                                        ? rec.rows.map((r, i) => {
+                                            const nr = this.normalizeRow(r, i);
+                                            nr.trips.forEach(t => {
+                                                if (!t.photo) {
+                                                    t.photo = (t.photoRef && existingPhotoMap.get(t.photoRef)) ||
+                                                              (t.uid && existingPhotoMap.get(t.uid)) ||
+                                                              '';
+                                                }
+                                            });
+                                            this.syncRowSummaryFromTrips(nr);
+                                            return nr;
+                                        })
+                                        : [];
+                                    return {
+                                        ...rec,
+                                        rows: normRows
+                                    };
+                                });
                                 this.$nextTick(() => {
                                     if (window.lucide) lucide.createIcons();
                                 });
                             },
                             onWorkspaceUpdate: (draft) => {
-                                if (!draft || this.batchPhotoModal.show) return;
-                                // Hindari menimpa foto lokal di layar jika draft cloud tidak memiliki foto sementara layar sudah memiliki foto
+                                if (!draft || this.batchPhotoModal.show || this.isApplyingRemoteWorkspace) return;
+                                // Hanya terapkan draft workspace jika cocok dengan tanggal aktif dan bukan tanggal yang sudah tersimpan di dailyRecords
+                                if (draft.activeDate && draft.activeDate !== this.activeDate) return;
+                                if (this.isCurrentDateSaved) return;
+
                                 const localHasPhotos = this.rows.some(r => Array.isArray(r.trips) && r.trips.some(t => Boolean(t.photo)));
                                 const draftHasPhotos = Array.isArray(draft.rows) && draft.rows.some(r =>
                                     (Array.isArray(r.trips) && r.trips.some(t => Boolean(t.photo))) || Boolean(r.photo)
