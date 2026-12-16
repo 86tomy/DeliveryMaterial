@@ -1010,37 +1010,37 @@
             </section>
 
             <!-- Summary Cards Grid (Hari Ini) -->
-            <section class="grid grid-cols-2 md:grid-cols-4 gap-3.5">
-                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-md">
-                    <div class="flex items-center justify-between text-slate-400 mb-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider">Mobil / Rit</span>
-                        <div class="p-1.5 rounded-lg bg-sky-500/10 text-sky-400">
+            <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-md min-w-0">
+                    <div class="flex items-center justify-between gap-2 text-slate-400 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider truncate">Mobil / Rit</span>
+                        <div class="p-1.5 rounded-lg bg-sky-500/10 text-sky-400 shrink-0">
                             <i data-lucide="truck" class="w-4 h-4"></i>
                         </div>
                     </div>
-                    <div class="flex items-baseline gap-2">
+                    <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
                         <span class="text-2xl sm:text-3xl font-bold font-mono text-white" x-text="formatNumber(totals.totalMobil)">0</span>
                         <span class="text-xs sm:text-sm text-slate-400 font-medium">Mobil / <span class="text-sky-400 font-mono font-bold" x-text="formatNumber(totals.totalRitase)">0</span> Rit</span>
                     </div>
                 </div>
 
-                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-md">
-                    <div class="flex items-center justify-between text-slate-400 mb-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider">Total Volume</span>
-                        <div class="p-1.5 rounded-lg bg-amber-500/10 text-amber-400">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-md min-w-0">
+                    <div class="flex items-center justify-between gap-2 text-slate-400 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider truncate">Total Volume</span>
+                        <div class="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 shrink-0">
                             <i data-lucide="box" class="w-4 h-4"></i>
                         </div>
                     </div>
-                    <div class="flex items-baseline gap-2">
+                    <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
                         <span class="text-2xl sm:text-3xl font-bold font-mono text-amber-400" x-text="formatNumber(totals.totalVolume)">0</span>
                         <span class="text-xs sm:text-sm text-slate-400 font-medium">Index / m³</span>
                     </div>
                 </div>
 
-                <div class="bg-gradient-to-br from-emerald-950/80 to-slate-900 border border-emerald-700/50 rounded-xl p-4 flex flex-col justify-between shadow-md">
-                    <div class="flex items-center justify-between text-emerald-300 mb-2">
-                        <span class="text-xs font-bold uppercase tracking-wider">Total Margin Harian</span>
-                        <div class="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-400">
+                <div class="bg-gradient-to-br from-emerald-950/80 to-slate-900 border border-emerald-700/50 rounded-xl p-4 flex flex-col justify-between shadow-md min-w-0">
+                    <div class="flex items-center justify-between gap-2 text-emerald-300 mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider truncate">Total Margin Harian</span>
+                        <div class="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 shrink-0">
                             <i data-lucide="wallet" class="w-4 h-4"></i>
                         </div>
                     </div>
@@ -1049,15 +1049,15 @@
                     </div>
                 </div>
 
-                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-md">
-                    <div class="flex items-center justify-between text-slate-400 mb-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider">Est. Margin Bulanan</span>
-                        <div class="flex items-center gap-1 bg-slate-950 px-2 py-1 rounded-lg border border-slate-800">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-md min-w-0">
+                    <div class="flex items-center justify-between gap-2 text-slate-400 mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider truncate">Est. Margin Bulanan</span>
+                        <div class="flex items-center gap-1 bg-slate-950 px-2 py-0.5 rounded-lg border border-slate-800 shrink-0">
                             <input type="number"
                                    x-model.number="workingDays"
                                    @input="saveState()"
                                    min="1" max="31"
-                                   class="w-9 bg-transparent text-center font-mono text-xs font-bold text-indigo-400 focus:outline-none">
+                                   class="w-8 bg-transparent text-center font-mono text-xs font-bold text-indigo-400 focus:outline-none">
                             <span class="text-[11px] text-slate-400 font-medium">hr</span>
                         </div>
                     </div>
@@ -1169,10 +1169,18 @@
                         <!-- Sinkronisasi Material Per Armada (Samakan Semua Rit dalam 1 Supir/Armada) -->
                         <button @click="harmonizeArmadaMaterials()"
                                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/40 transition cursor-pointer"
-                                title="Samakan jenis material Rit #1 bawaan dengan material utama yang dipakai armada tersebut">
+                                title="Samakan jenis material seluruh rit pada masing-masing armada">
                             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                             <span>Samakan Material Per Armada</span>
                         </button>
+
+                        <!-- Upload Banyak Foto Surat Jalan Sekaligus (Bulk) -->
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 transition cursor-pointer"
+                               title="Pilih banyak foto surat jalan sekaligus untuk dipisahkan ke masing-masing mobil">
+                            <i data-lucide="images" class="w-3.5 h-3.5"></i>
+                            <span>Upload Multi-Foto (Bulk)</span>
+                            <input type="file" accept="image/*" multiple @change="handleBatchPhotoFiles($event)" class="hidden">
+                        </label>
 
                         <button @click="addRow()"
                                 class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer">
@@ -1186,24 +1194,24 @@
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                                <th class="py-2.5 px-2.5 text-center w-9">#</th>
-                                <th class="py-2.5 px-3 min-w-[205px]">No. Plat, Supir &amp; Armada</th>
-                                <th class="py-2.5 px-3 min-w-[590px]">Surat Jalan &amp; Rincian Index Per Rit (Sesuai Foto)</th>
-                                <th class="py-2.5 px-2 text-center w-16">Mobil</th>
-                                <th class="py-2.5 px-2 text-center w-20">Total Rit</th>
-                                <th class="py-2.5 px-2 text-center w-24">Total Index</th>
-                                <th class="py-2.5 px-3 text-right min-w-[130px] text-emerald-400">Total Margin</th>
+                                <th class="py-2.5 px-2 text-center w-9">#</th>
+                                <th class="py-2.5 px-2.5 w-[195px]">No. Plat, Supir &amp; Armada</th>
+                                <th class="py-2.5 px-2.5">Surat Jalan &amp; Rincian Index Per Rit (Sesuai Foto)</th>
+                                <th class="py-2.5 px-2 text-center w-14">Mobil</th>
+                                <th class="py-2.5 px-2 text-center w-16">Rit</th>
+                                <th class="py-2.5 px-2 text-center w-20">Index</th>
+                                <th class="py-2.5 px-2.5 text-right w-[124px] text-emerald-400">Total Margin</th>
                                 <th class="py-2.5 px-2 text-center w-16">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-800/80 text-xs">
                             <template x-for="(row, idx) in rows" :key="row.id">
-                                <tr class="odd:bg-slate-900 even:bg-slate-850/60 hover:bg-slate-800/70 transition-colors align-top">
+                                <tr class="odd:bg-slate-900 even:bg-slate-850/60 hover:bg-slate-800/70 transition-colors align-middle">
                                     <!-- No -->
-                                    <td class="py-3 px-2.5 text-center font-mono text-xs text-slate-500" x-text="idx + 1"></td>
+                                    <td class="py-3 px-2 text-center align-middle font-mono text-xs text-slate-500" x-text="idx + 1"></td>
 
                                     <!-- Nomor Plat, Nama Supir & Catatan Armada -->
-                                    <td class="py-2.5 px-3">
+                                    <td class="py-3 px-2.5 w-[195px] align-middle">
                                         <div class="space-y-1.5">
                                             <input type="text"
                                                    x-model="row.plateNumber"
@@ -1212,7 +1220,7 @@
                                                    @keydown.enter.prevent="$event.target.blur()"
                                                    placeholder="B 1234 XYZ"
                                                    title="Nomor Plat Kendaraan (plat sama otomatis digabung jadi 1 armada)"
-                                                   class="w-full bg-slate-950/90 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 font-mono text-xs sm:text-sm font-bold uppercase tracking-wide text-amber-300 placeholder-slate-600 focus:outline-none transition">
+                                                   class="w-full bg-slate-950/90 border border-slate-700 focus:border-amber-400 rounded-lg px-2 py-1 font-mono text-xs font-bold uppercase tracking-wide text-amber-300 placeholder-slate-600 focus:outline-none transition">
                                             <input type="text"
                                                    x-model="row.driverName"
                                                    @input="saveState()"
@@ -1220,41 +1228,40 @@
                                                    @keydown.enter.prevent="$event.target.blur()"
                                                    placeholder="Nama Supir..."
                                                    title="Nama Supir Armada (supir sama otomatis digabung jadi 1 armada)"
-                                                   class="w-full bg-slate-950/90 border border-slate-700/90 focus:border-sky-500 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-white placeholder-slate-500 focus:outline-none transition">
+                                                   class="w-full bg-slate-950/90 border border-slate-700/90 focus:border-sky-500 rounded-lg px-2 py-1 text-xs font-semibold text-white placeholder-slate-500 focus:outline-none transition">
                                             <input type="text"
                                                    x-model="row.note"
                                                    @input="saveState()"
                                                    placeholder="Armada / Catatan..."
-                                                   class="w-full bg-slate-950/90 border border-slate-700/80 focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-300 placeholder-slate-500 focus:outline-none transition">
+                                                   class="w-full bg-slate-950/90 border border-slate-700/80 focus:border-emerald-500 rounded-lg px-2 py-1 text-xs font-medium text-slate-300 placeholder-slate-500 focus:outline-none transition">
                                             <div x-show="isRowSameArmada(row, idx)"
                                                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[10px] font-semibold text-amber-300">
                                                 <i data-lucide="link" class="w-2.5 h-2.5"></i>
                                                 <span>1 Armada dengan baris lain</span>
                                             </div>
                                         </div>
-                                    </td>
-
-                                    <!-- Surat Jalan & Rincian Index Per Rit (1 Kartu per Foto / Rit) -->
-                                    <td class="py-2.5 px-3">
-                                        <div class="space-y-2.5">
+                                    <!-- Surat Jalan & Rincian Index Per Rit (Grid Simetris Tengah 1 Kartu per Foto / Rit) -->
+                                    <td class="py-3 px-2.5 align-middle">
+                                        <div class="space-y-2">
                                             <template x-for="(trip, tIdx) in getRowTrips(row)" :key="trip.uid">
-                                                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2.5 bg-slate-950/90 border border-slate-800 hover:border-slate-700 rounded-xl p-2.5 transition">
+                                                <div class="grid grid-cols-[54px_76px_minmax(130px,1fr)_64px_104px_96px_28px] items-center gap-2.5 bg-slate-950/90 border border-slate-800 hover:border-slate-700 rounded-xl p-2.5 transition">
                                                     <!-- Nomor Rit -->
-                                                    <span class="px-1.5 py-0.5 rounded bg-slate-800 font-mono text-[10px] font-bold text-slate-300 shrink-0"
-                                                          x-text="'Rit #' + (tIdx + 1)"></span>
+                                                    <div class="flex items-center justify-center">
+                                                        <span class="w-full py-1.5 rounded bg-slate-800 font-mono text-[10px] font-bold text-slate-300 text-center"
+                                                              x-text="'Rit #' + (tIdx + 1)"></span>
+                                                    </div>
 
-                                                    <!-- Pratinjau Foto Nota Asli (Proporsi Asli & Jernih Tanpa Terpotong) -->
-                                                    <div class="shrink-0">
+                                                    <!-- Pratinjau Foto Nota Asli -->
+                                                    <div class="flex items-center justify-center">
                                                         <template x-if="trip.photo">
-                                                            <div class="relative group photo-realistic-frame p-1.5 rounded-xl border border-slate-700/90 hover:border-emerald-400/80 transition">
+                                                            <div class="relative group photo-realistic-frame p-1 rounded-lg border border-slate-700/90 hover:border-emerald-400/80 transition">
                                                                 <img :src="trip.photo"
                                                                      alt="Surat Jalan Asli"
                                                                      @click="openImagePreview(trip.photo, (row.plateNumber || row.driverName || 'Armada #' + (idx + 1)) + ' • Rit #' + (tIdx + 1) + ' (' + getMaterialNameFromList(materials, trip.materialId) + ' • Index ' + formatNumber(trip.index) + ')')"
-                                                                     class="max-h-24 max-w-[116px] w-auto h-auto object-contain rounded-lg bg-white p-0.5 shadow-md cursor-zoom-in group-hover:scale-[1.03] transition-transform">
-                                                                <!-- Zoom Indicator Badge -->
+                                                                     class="h-14 w-16 object-contain rounded bg-white p-0.5 shadow cursor-zoom-in group-hover:scale-[1.03] transition-transform">
                                                                 <button @click.stop="openImagePreview(trip.photo, (row.plateNumber || row.driverName || 'Armada #' + (idx + 1)) + ' • Rit #' + (tIdx + 1) + ' (' + getMaterialNameFromList(materials, trip.materialId) + ' • Index ' + formatNumber(trip.index) + ')')"
                                                                         title="Perbesar Foto Surat Jalan"
-                                                                        class="absolute bottom-1 right-1 p-1 rounded-md bg-slate-950/85 hover:bg-emerald-500 text-slate-200 hover:text-slate-950 border border-slate-700 shadow opacity-90 group-hover:opacity-100 transition cursor-pointer">
+                                                                        class="absolute bottom-0.5 right-0.5 p-0.5 rounded bg-slate-950/85 hover:bg-emerald-500 text-slate-200 hover:text-slate-950 border border-slate-700 shadow opacity-90 group-hover:opacity-100 transition cursor-pointer">
                                                                     <i data-lucide="maximize-2" class="w-2.5 h-2.5"></i>
                                                                 </button>
                                                                 <button @click.stop="removeTripPhoto(row, tIdx)"
@@ -1265,21 +1272,21 @@
                                                             </div>
                                                         </template>
                                                         <template x-if="!trip.photo">
-                                                            <label class="h-16 w-20 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-dashed border-slate-700 hover:border-sky-400 flex flex-col items-center justify-center text-sky-400 cursor-pointer transition"
+                                                            <label class="h-14 w-[72px] rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-dashed border-slate-700 hover:border-sky-400 flex flex-col items-center justify-center text-sky-400 cursor-pointer transition"
                                                                    title="Unggah foto surat jalan untuk Rit ini">
-                                                                <i data-lucide="camera" class="w-4 h-4"></i>
-                                                                <span class="text-[9px] font-semibold mt-1">Foto Nota</span>
+                                                                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                                                                <span class="text-[9px] font-semibold mt-0.5">Foto Nota</span>
                                                                 <input type="file" accept="image/*" @change="handleTripPhotoUpload($event, idx, tIdx)" class="hidden">
                                                             </label>
                                                         </template>
                                                     </div>
 
                                                     <!-- Pilihan Material Per Surat Jalan -->
-                                                    <div class="min-w-[130px] flex-1">
-                                                        <label class="block text-[9px] uppercase tracking-wider text-slate-500 mb-0.5">Material</label>
+                                                    <div class="min-w-0 flex flex-col justify-center">
+                                                        <label class="block text-[9px] uppercase tracking-wider text-slate-500 mb-1 leading-none">Material</label>
                                                         <select :value="trip.materialId || ''"
                                                                 @change="trip.materialId = $event.target.value; onTripMaterialChange(row, trip)"
-                                                                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500">
+                                                                class="w-full h-7 bg-slate-900 border border-slate-700 rounded-lg px-2 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500">
                                                             <option value="">-- Manual --</option>
                                                             <template x-for="mat in materials" :key="mat.id">
                                                                 <option :value="mat.id"
@@ -1290,23 +1297,22 @@
                                                     </div>
 
                                                     <!-- Input Index Khusus Surat Jalan Ini -->
-                    <div class="w-20 shrink-0">
-                        <label class="block text-[9px] uppercase tracking-wider text-slate-500 mb-0.5 text-center">Index</label>
-                        <input type="text"
-                               inputmode="decimal"
-                               :value="trip.indexText !== undefined ? trip.indexText : String(trip.index ?? '')"
-                               @focus="$event.target.select()"
-                               @input="updateTripDecimalField(row, trip, 'index', $event.target)"
-                               @blur="commitTripDecimalField(row, trip, 'index', $event.target)"
-                               @keydown.enter.prevent="$event.target.blur()"
-                               placeholder="0"
-                               class="w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg px-1.5 py-1 text-center font-mono text-xs font-bold text-amber-300 focus:outline-none">
-                    </div>
+                                                    <div class="flex flex-col justify-center">
+                                                        <label class="block text-[9px] uppercase tracking-wider text-slate-500 mb-1 text-center leading-none">Index</label>
+                                                        <input type="text"
+                                                               inputmode="decimal"
+                                                               :value="trip.indexText !== undefined ? trip.indexText : String(trip.index ?? '')"
+                                                               @focus="$event.target.select()"
+                                                               @input="updateTripDecimalField(row, trip, 'index', $event.target)"
+                                                               @blur="commitTripDecimalField(row, trip, 'index', $event.target)"
+                                                               @keydown.enter.prevent="$event.target.blur()"
+                                                               placeholder="0"
+                                                               class="w-full h-7 bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg px-1.5 text-center font-mono text-xs font-bold text-amber-300 focus:outline-none">
+                                                    </div>
 
-                    <!-- Input Margin/Idx Khusus Surat Jalan Ini -->
-                                                    <div class="w-28 shrink-0">
-                                                        <label class="block text-[9px] uppercase tracking-wider text-slate-500 mb-0.5 text-right"
-                                                               x-text="trip.materialId ? 'Margin/Idx (Auto)' : 'Margin/Idx'"></label>
+                                                    <!-- Input Margin/Idx Khusus Surat Jalan Ini -->
+                                                    <div class="flex flex-col justify-center">
+                                                        <label class="block text-[9px] uppercase tracking-wider text-slate-500 mb-1 text-right truncate leading-none">Margin/Idx</label>
                                                         <input type="text"
                                                                inputmode="numeric"
                                                                :value="formatRupiahInput(getEffectiveTripMarginPerIndex(trip))"
@@ -1314,23 +1320,27 @@
                                                                @input="if (!trip.materialId) updateTripRupiahField(row, trip, 'marginPerIndex', $event)"
                                                                :class="trip.materialId ? 'border-emerald-500/40 bg-emerald-950/20 text-emerald-300 cursor-not-allowed' : 'border-slate-700 text-white'"
                                                                :title="trip.materialId ? 'Otomatis dari Master Material (pilih -- Manual -- jika ingin ubah manual)' : 'Input margin manual'"
-                                                               class="w-full bg-slate-900 border focus:border-emerald-500 rounded-lg px-2 py-1 text-right font-mono text-xs font-semibold focus:outline-none">
+                                                               class="w-full h-7 bg-slate-900 border focus:border-emerald-500 rounded-lg px-2 text-right font-mono text-xs font-semibold focus:outline-none">
                                                     </div>
 
                                                     <!-- Subtotal Rupiah Rit Ini -->
-                                                    <div class="w-24 shrink-0 text-right">
-                                                        <span class="block text-[9px] uppercase tracking-wider text-slate-500 mb-0.5">Subtotal</span>
-                                                        <span class="font-mono text-xs font-bold text-emerald-400"
-                                                              x-text="formatRupiah(calcTripTotal(trip))"></span>
+                                                    <div class="flex flex-col justify-center text-right min-w-0">
+                                                        <span class="block text-[9px] uppercase tracking-wider text-slate-500 mb-1 leading-none">Subtotal</span>
+                                                        <div class="h-7 flex items-center justify-end">
+                                                            <span class="font-mono text-xs font-bold text-emerald-400 whitespace-nowrap"
+                                                                  x-text="formatRupiah(calcTripTotal(trip))"></span>
+                                                        </div>
                                                     </div>
 
-                                                    <!-- Hapus Rit Ini (Jika > 1 Rit) -->
-                                                    <button x-show="getRowTrips(row).length > 1"
-                                                            @click="removeTripFromRow(row, tIdx)"
-                                                            title="Hapus Rit ini"
-                                                            class="p-1.5 rounded-lg bg-rose-950/50 hover:bg-rose-900 text-rose-300 transition shrink-0 cursor-pointer">
-                                                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                                                    </button>
+                                                    <!-- Hapus Rit Ini (Tetap reservasi kolom agar posisi simetris di semua baris) -->
+                                                    <div class="flex items-center justify-center self-center">
+                                                        <button x-show="getRowTrips(row).length > 1"
+                                                                @click="removeTripFromRow(row, tIdx)"
+                                                                title="Hapus Rit ini"
+                                                                class="w-7 h-7 flex items-center justify-center rounded-lg bg-rose-950/50 hover:bg-rose-900 text-rose-300 transition cursor-pointer">
+                                                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             </template>
 
@@ -1352,33 +1362,39 @@
                                     </td>
 
                                     <!-- Mobil -->
-                                    <td class="py-3 px-2 text-center">
-                                        <input type="number"
-                                               x-model.number="row.mobil"
-                                               @input="saveState()"
-                                               min="0"
-                                               class="w-14 bg-slate-950/90 border border-slate-700 focus:border-emerald-500 rounded-lg px-1.5 py-1.5 text-center font-mono text-xs sm:text-sm font-bold text-white focus:outline-none">
+                                    <td class="py-3 px-2 text-center align-middle">
+                                        <div class="flex items-center justify-center">
+                                            <input type="number"
+                                                   x-model.number="row.mobil"
+                                                   @input="saveState()"
+                                                   min="0"
+                                                   class="w-12 h-8 bg-slate-950/90 border border-slate-700 focus:border-emerald-500 rounded-lg px-1 text-center font-mono text-xs font-bold text-white focus:outline-none">
+                                        </div>
                                     </td>
 
                                     <!-- Total Rit (Otomatis dari jumlah surat jalan / trip di armada ini) -->
-                                    <td class="py-3 px-2 text-center">
-                                        <span class="inline-block px-2 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 font-mono text-xs sm:text-sm font-bold text-white"
-                                              x-text="formatNumber(calcRowTotalRit(row))"></span>
+                                    <td class="py-3 px-2 text-center align-middle">
+                                        <div class="flex items-center justify-center">
+                                            <span class="inline-flex items-center justify-center min-w-[40px] h-8 px-2 rounded-lg bg-slate-950/80 border border-slate-800 font-mono text-xs font-bold text-white"
+                                                  x-text="formatNumber(calcRowTotalRit(row))"></span>
+                                        </div>
                                     </td>
 
                                     <!-- Total Index Armada Ini (Penjumlahan index tiap foto surat jalan, non-pasir) -->
-                                    <td class="py-3 px-2 text-center">
-                                        <span class="inline-block px-2 py-1.5 rounded-lg bg-slate-950/80 border border-slate-800 font-mono text-xs sm:text-sm font-bold text-amber-300"
-                                              x-text="formatNumber(calcRowTotalIndex(row))"></span>
+                                    <td class="py-3 px-2 text-center align-middle">
+                                        <div class="flex items-center justify-center">
+                                            <span class="inline-flex items-center justify-center min-w-[46px] h-8 px-2 rounded-lg bg-slate-950/80 border border-slate-800 font-mono text-xs font-bold text-amber-300"
+                                                  x-text="formatNumber(calcRowTotalIndex(row))"></span>
+                                        </div>
                                     </td>
 
                                     <!-- Total Row Margin -->
-                                    <td class="py-3 px-3 text-right font-mono text-xs sm:text-sm font-bold text-emerald-400 whitespace-nowrap"
+                                    <td class="py-3 px-2.5 text-right align-middle font-mono text-xs sm:text-sm font-bold text-emerald-400 whitespace-nowrap"
                                         x-text="formatRupiah(calcRowTotal(row))"></td>
 
                                     <!-- Aksi -->
-                                    <td class="py-3 px-2 text-center">
-                                        <div class="inline-flex items-center gap-1">
+                                    <td class="py-3 px-2 text-center align-middle">
+                                        <div class="inline-flex items-center justify-center gap-1">
                                             <button @click="duplicateRow(idx)"
                                                     title="Duplikasi armada"
                                                     class="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer">
@@ -1402,7 +1418,7 @@
                                     x-text="formatNumber(totals.totalMobil)"></td>
                                 <td class="py-2.5 px-2 text-center font-bold text-white" x-text="formatNumber(totals.totalRitase)"></td>
                                 <td class="py-2.5 px-2 text-center font-bold text-amber-400" x-text="formatNumber(totals.totalVolume)"></td>
-                                <td class="py-2.5 px-3 text-right font-bold text-sm sm:text-base text-emerald-400" x-text="formatRupiah(totals.grandTotalMargin)"></td>
+                                <td class="py-2.5 px-2.5 text-right font-bold text-sm sm:text-base text-emerald-400 whitespace-nowrap" x-text="formatRupiah(totals.grandTotalMargin)"></td>
                                 <td></td>
                             </tr>
                         </tfoot>
@@ -3331,17 +3347,32 @@
                         primary.driverName = bestDriver;
                         primary.mobil = 1;
                         primary.trips = mergedTrips;
-                        primary.note = Array.from(notesSet).join(' + ') || primary.note;
+
+                        // Jangan gabungkan label default seperti "Armada 01 + Armada 02"; cukup pertahankan label pertama atau catatan non-default
+                        const customNotes = Array.from(notesSet).filter(n => !/^Armada\s*\d+(\s*\(Copy\))?$/i.test(n));
+                        if (customNotes.length > 0) {
+                            primary.note = customNotes.join(' + ');
+                        } else {
+                            const firstDefaultNote = Array.from(notesSet).find(n => /^Armada\s*\d+/i.test(n));
+                            primary.note = firstDefaultNote ? firstDefaultNote.replace(/\s*\(Copy\)$/i, '') : (primary.note || 'Armada 01');
+                        }
+
                         this.harmonizeSingleRowMaterial(primary);
                         this.syncRowSummaryFromTrips(primary);
                         mergedRows.push(primary);
                     });
 
                     if (mergedGroupCount > 0) {
+                        // Rapikan penomoran default "Armada XX" agar tetap berurutan rapi (Armada 01, Armada 02, dst.)
+                        mergedRows.forEach((r, idx) => {
+                            if (/^Armada\s*\d+$/i.test((r.note || '').trim())) {
+                                r.note = 'Armada ' + String(idx + 1).padStart(2, '0');
+                            }
+                        });
                         this.rows = mergedRows;
                         this.saveState();
                         if (showNotification) {
-                            this.showToast(`${mergedGroupCount} armada dengan nama supir / plat sama digabung menjadi 1 armada (rincian index tiap rit tetap tersimpan)`);
+                            this.showToast(`${mergedGroupCount} armada dengan nama supir / plat sama digabung menjadi 1 armada`);
                         }
                     }
                 },
