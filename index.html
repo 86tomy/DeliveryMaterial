@@ -551,6 +551,16 @@
                           :class="activeTab === 'pembayaran' ? 'bg-slate-950/20 text-slate-950' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'"
                           x-text="paymentSummary.unpaidDaysCount"></span>
                 </button>
+
+                <button @click="switchTab('arsip')"
+                        class="flex-1 lg:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap cursor-pointer"
+                        :class="activeTab === 'arsip' ? 'bg-violet-400 text-slate-950 shadow' : 'text-slate-300 hover:text-white hover:bg-slate-800/80'">
+                    <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+                    <span>Arsip Bulanan</span>
+                    <span class="px-1.5 py-0.2 rounded-full text-[10px] font-mono"
+                          :class="activeTab === 'arsip' ? 'bg-slate-950/20 text-slate-950' : 'bg-slate-800 text-violet-300'"
+                          x-text="monthlyArchives.length"></span>
+                </button>
             </nav>
 
             <!-- Action Buttons -->
@@ -843,823 +853,7 @@
                         <thead>
                             <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                                 <th class="py-3 px-4">Tanggal</th>
-                                <th class="py-3 px-3">Catatan / Proyek</th>
-                                <th class="py-3 px-3 text-center">Mobil</th>
-                                <th class="py-3 px-3 text-center">Ritase</th>
-                                <th class="py-3 px-3 text-center">Volume (m³)</th>
-                                <th class="py-3 px-3 text-right">Total Margin</th>
-                                <th class="py-3 px-3 text-right text-emerald-400">Investor</th>
-                                <th class="py-3 px-3 text-right text-sky-400">Pekerja 1</th>
-                                <th class="py-3 px-3 text-right text-amber-400">Pekerja 2</th>
-                                <th class="py-3 px-4 text-center">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-800/80">
-                            <template x-for="rec in dailyRecords" :key="rec.date">
-                                <tr class="odd:bg-slate-900 even:bg-slate-850/60 hover:bg-slate-800/70 transition-colors">
-                                    <td class="py-3 px-4 whitespace-nowrap font-mono font-bold text-white" x-text="formatFullDateID(rec.date)"></td>
-                                    <td class="py-3 px-3 text-slate-300 max-w-[220px] truncate" x-text="rec.dailyNote || '-'"></td>
-                                    <td class="py-3 px-3 text-center font-mono" x-text="formatNumber(rec.totals?.totalMobil || 0)"></td>
-                                    <td class="py-3 px-3 text-center font-mono" x-text="formatNumber(rec.totals?.totalRitase || 0)"></td>
-                                    <td class="py-3 px-3 text-center font-mono font-semibold text-amber-400" x-text="formatNumber(rec.totals?.totalVolume || 0)"></td>
-                                    <td class="py-3 px-3 text-right font-mono font-bold text-emerald-400" x-text="formatRupiah(rec.totals?.grandTotalMargin || 0)"></td>
-                                    <td class="py-3 px-3 text-right font-mono text-xs text-slate-300" x-text="formatRupiah(rec.profitSplit?.investorDaily || 0)"></td>
-                                    <td class="py-3 px-3 text-right font-mono text-xs text-slate-300" x-text="formatRupiah(rec.profitSplit?.pekerja1Daily || 0)"></td>
-                                    <td class="py-3 px-3 text-right font-mono text-xs text-slate-300" x-text="formatRupiah(rec.profitSplit?.pekerja2Daily || 0)"></td>
-                                    <td class="py-3 px-4 text-center whitespace-nowrap">
-                                        <div class="inline-flex items-center gap-1.5">
-                                            <button @click="openDetailModal(rec)"
-                                                    class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
-                                                Detail
-                                            </button>
-                                            <button @click="loadRecordToEditor(rec)"
-                                                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition cursor-pointer">
-                                                Edit
-                                            </button>
-                                            <button @click="printSavedRecord(rec)"
-                                                    class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer"
-                                                    title="Cetak">
-                                                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </template>
-                            <tr x-show="dailyRecords.length === 0">
-                                <td colspan="10" class="py-10 text-center text-sm text-slate-500">
-                                    Belum ada rekapan harian tersimpan. Klik <strong class="text-emerald-400">Input / Edit Operasional Hari Ini</strong> untuk mulai mencatat.
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        </div>
-
-        <!-- ========================================================= -->
-        <!-- MENU 2: INPUT OPERASIONAL (Tabel Armada & Bagi Hasil)     -->
-        <!-- ========================================================= -->
-        <div x-show="activeTab === 'operasional'" class="space-y-5" style="display: none;">
-
-            <!-- Kalender List Per Tanggal (Otomatis Baru Jika Kosong, Otomatis Lanjut Jika Terisi) -->
-            <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-lg space-y-3">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-800 pb-3">
-                    <div class="flex items-center gap-2">
-                        <div class="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
-                            <i data-lucide="calendar-days" class="w-4 h-4"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-xs sm:text-sm font-bold text-white">Kalender List Harian (Klik Tanggal untuk Mulai / Lanjut)</h3>
-                            <p class="text-[11px] text-slate-400">Hanya tanggal hari ini (aktif) &amp; tanggal yang sudah terisi yang dapat dipilih.</p>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center gap-2">
-                        <button @click="shiftCalendarMonth(-1)"
-                                title="Bulan Sebelumnya"
-                                class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
-                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
-                        </button>
-                        <input type="month"
-                               x-model="calendarMonth"
-                               class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 font-mono text-xs font-bold text-white focus:outline-none focus:border-emerald-500">
-                        <button @click="shiftCalendarMonth(1)"
-                                title="Bulan Berikutnya"
-                                class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
-                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
-                        </button>
-                        <button @click="selectCalendarDate(getTodayLocalISO())"
-                                class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition cursor-pointer">
-                            Hari Ini
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Grid Kotak Tanggal 1 s/d Akhir Bulan -->
-                <div class="grid grid-cols-7 sm:grid-cols-10 md:grid-cols-12 gap-1.5">
-                    <template x-for="dayItem in calendarMonthDays" :key="dayItem.date">
-                        <button @click="if (dayItem.isSelectable) selectCalendarDate(dayItem.date)"
-                                :disabled="!dayItem.isSelectable"
-                                :title="dayItem.isSelectable ? (dayItem.hasData ? 'Terisi - Klik untuk lanjutkan tanggal ' + dayItem.dayNum : (dayItem.isToday ? 'Hari Ini - Klik untuk isi tanggal ' + dayItem.dayNum : '')) : 'Nonaktif (bukan tanggal aktif atau terisi)'"
-                                class="relative flex flex-col items-center justify-center py-2 px-1 rounded-lg border text-xs font-mono transition"
-                                :class="!dayItem.isSelectable
-                                    ? 'bg-slate-950/30 border-slate-900 text-slate-700 opacity-40 cursor-not-allowed'
-                                    : (dayItem.date === activeDate
-                                        ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-extrabold shadow-lg shadow-emerald-500/20 scale-[1.03] cursor-pointer'
-                                        : (dayItem.hasData
-                                            ? 'bg-sky-950/70 hover:bg-sky-900/80 text-sky-200 border-sky-500/50 font-bold cursor-pointer'
-                                            : 'bg-slate-950/80 hover:bg-slate-800 text-slate-300 border-slate-800 cursor-pointer'))">
-                            <span class="text-[9px] uppercase tracking-tighter opacity-75" x-text="dayItem.dayName"></span>
-                            <span class="text-xs sm:text-sm leading-tight" x-text="dayItem.dayNum"></span>
-                            <span x-show="dayItem.hasData"
-                                  class="w-1.5 h-1.5 rounded-full mt-0.5"
-                                  :class="dayItem.date === activeDate ? 'bg-slate-950' : 'bg-sky-400'"></span>
-                            <span x-show="!dayItem.hasData && dayItem.isToday"
-                                  class="w-1.5 h-1.5 rounded-full mt-0.5"
-                                  :class="dayItem.date === activeDate ? 'bg-slate-950' : 'bg-emerald-400'"></span>
-                        </button>
-                    </template>
-                </div>
-
-                <!-- Legenda Kalender -->
-                <div class="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 pt-1">
-                    <span class="inline-flex items-center gap-1.5">
-                        <span class="w-2.5 h-2.5 rounded bg-emerald-500 inline-block"></span> Tanggal Dipilih
-                    </span>
-                    <span class="inline-flex items-center gap-1.5">
-                        <span class="w-2.5 h-2.5 rounded bg-sky-900 border border-sky-500/60 inline-block"></span> Sudah Terisi (Klik untuk Lanjut)
-                    </span>
-                    <span class="inline-flex items-center gap-1.5">
-                        <span class="w-2.5 h-2.5 rounded bg-slate-950 border border-emerald-500/40 inline-block"></span> Tanggal Hari Ini (Aktif)
-                    </span>
-                    <span class="inline-flex items-center gap-1.5 opacity-60">
-                        <span class="w-2.5 h-2.5 rounded bg-slate-950 border border-slate-800 inline-block"></span> Tanggal Nonaktif (Disabled)
-                    </span>
-                </div>
-            </section>
-
-            <!-- Active Operational Date & Project Note Bar -->
-            <section class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 shadow-lg">
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <div class="flex items-center gap-2 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5">
-                        <i data-lucide="calendar" class="w-4 h-4 text-emerald-400"></i>
-                        <span class="text-xs font-semibold text-slate-300">Tanggal:</span>
-                        <input type="date"
-                               x-model="activeDate"
-                               @change="onActiveDateChange()"
-                               class="bg-transparent font-mono text-xs sm:text-sm font-bold text-white focus:outline-none">
-                    </div>
-
-                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold"
-                          :class="isCurrentDateSaved ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'"
-                          x-text="isCurrentDateSaved ? 'Tersimpan di Cloud' : 'Draft Belum Disimpan'"></span>
-                </div>
-
-                <div class="flex-1 max-w-xl">
-                    <input type="text"
-                           x-model="dailyNote"
-                           @input="saveState()"
-                           placeholder="Catatan Proyek / Lokasi Pengiriman Hari Ini..."
-                           class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg px-3.5 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none">
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2">
-                    <button @click="askCreateNewForActiveDate()"
-                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 transition cursor-pointer"
-                            title="Kosongkan form tanggal aktif untuk memulai input baru yang bersih">
-                        <i data-lucide="file-plus-2" class="w-4 h-4"></i>
-                        <span>Buat Baru</span>
-                    </button>
-
-                    <button @click="saveDailyRecord()"
-                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/15 transition cursor-pointer">
-                        <i data-lucide="save" class="w-4 h-4 stroke-[2.5]"></i>
-                        <span>Simpan Hari Ini</span>
-                    </button>
-                </div>
-            </section>
-
-            <!-- Summary Cards Grid (Hari Ini) -->
-            <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-md min-w-0">
-                    <div class="flex items-center justify-between gap-2 text-slate-400 mb-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider truncate">Mobil / Rit</span>
-                        <div class="p-1.5 rounded-lg bg-sky-500/10 text-sky-400 shrink-0">
-                            <i data-lucide="truck" class="w-4 h-4"></i>
-                        </div>
-                    </div>
-                    <div class="flex items-baseline flex-wrap gap-x-2 gap-y-0.5">
-                        <span class="text-2xl sm:text-3xl font-bold font-mono text-white" x-text="formatNumber(totals.totalMobil)">0</span>
-                        <span class="text-xs sm:text-sm text-slate-400 font-medium">Mobil / <span class="text-sky-400 font-mono font-bold" x-text="formatNumber(totals.totalRitase)">0</span> Rit</span>
-                    </div>
-                </div>
-
-                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-md min-w-0">
-                    <div class="flex items-center justify-between gap-2 text-slate-400 mb-1.5">
-                        <span class="text-xs font-semibold uppercase tracking-wider truncate">Total Index Per Material</span>
-                        <div class="p-1.5 rounded-lg bg-amber-500/10 text-amber-400 shrink-0">
-                            <i data-lucide="box" class="w-4 h-4"></i>
-                        </div>
-                    </div>
-                    <div class="space-y-1 my-0.5">
-                        <template x-for="mItem in materialBreakdown" :key="mItem.name">
-                            <div class="flex items-center justify-between gap-2 text-xs">
-                                <span class="text-slate-300 font-medium truncate" x-text="'Total ' + mItem.name"></span>
-                                <span class="font-mono font-bold text-amber-400 shrink-0"
-                                      x-text="formatNumber(mItem.volume) + ' m³ (' + formatNumber(mItem.rit) + ' Rit)'"></span>
-                            </div>
-                        </template>
-                        <div x-show="materialBreakdown.length === 0" class="text-xs text-slate-500 italic">
-                            Belum ada material
-                        </div>
-                    </div>
-                    <div class="pt-1.5 mt-1 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
-                        <span class="text-slate-400 font-semibold">Total Gabungan:</span>
-                        <span class="font-mono font-bold text-white" x-text="formatNumber(totals.totalVolume) + ' Index / m³'"></span>
-                    </div>
-                </div>
-
-                <div class="bg-gradient-to-br from-emerald-950/80 to-slate-900 border border-emerald-700/50 rounded-xl p-4 flex flex-col justify-between shadow-md min-w-0">
-                    <div class="flex items-center justify-between gap-2 text-emerald-300 mb-2">
-                        <span class="text-xs font-bold uppercase tracking-wider truncate">Total Margin Harian</span>
-                        <div class="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 shrink-0">
-                            <i data-lucide="wallet" class="w-4 h-4"></i>
-                        </div>
-                    </div>
-                    <div class="text-xl sm:text-2xl font-bold font-mono text-emerald-400 truncate" x-text="formatRupiah(totals.grandTotalMargin)">
-                        Rp 0
-                    </div>
-                </div>
-
-                <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-md min-w-0">
-                    <div class="flex items-center justify-between gap-2 text-slate-400 mb-2">
-                        <span class="text-xs font-semibold uppercase tracking-wider truncate">Est. Margin Bulanan</span>
-                        <div class="flex items-center gap-1 bg-slate-950 px-2 py-0.5 rounded-lg border border-slate-800 shrink-0">
-                            <input type="number"
-                                   x-model.number="workingDays"
-                                   @input="saveState()"
-                                   min="1" max="31"
-                                   class="w-8 bg-transparent text-center font-mono text-xs font-bold text-indigo-400 focus:outline-none">
-                            <span class="text-[11px] text-slate-400 font-medium">hr</span>
-                        </div>
-                    </div>
-                    <div class="text-xl sm:text-2xl font-bold font-mono text-indigo-400 truncate" x-text="formatRupiah(totals.grandTotalMargin * (Number(workingDays) || 25))">
-                        Rp 0
-                    </div>
-                </div>
-            </section>
-
-            <!-- Profit Split Section (3 Pihak: Investor Mentok Rp 500.000, Sisanya Pekerja) -->
-            <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 shadow-lg">
-                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-800">
-                    <div class="flex items-center gap-2">
-                        <div class="p-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
-                            <i data-lucide="pie-chart" class="w-4 h-4"></i>
-                        </div>
-                        <div>
-                            <h2 class="text-sm sm:text-base font-bold text-white">Pembagian Hasil (3 Pihak)</h2>
-                            <p class="text-xs text-slate-400">Investor mentok Rp 500.000/hari, sisa margin dialokasikan penuh untuk Pekerja</p>
-                        </div>
-                    </div>
-                    <div class="text-xs text-slate-400 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800">
-                        Estimasi Bulanan (<span class="font-mono font-bold text-indigo-400" x-text="workingDays">25</span> hari kerja)
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <!-- Investor (Mentok Rp 500.000/hari) -->
-                    <div class="bg-slate-950/90 border border-emerald-500/35 rounded-xl p-4 flex flex-col justify-between gap-3">
-                        <div class="flex items-center justify-between gap-2">
-                            <input type="text"
-                                   x-model="splitLabels.investor"
-                                   @input="saveState()"
-                                   class="bg-transparent border-b border-transparent hover:border-slate-700 focus:border-emerald-400 text-xs sm:text-sm font-bold text-emerald-400 focus:outline-none w-44">
-                            <span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                                Maks. 500rb
-                            </span>
-                        </div>
-                        <div class="text-xl sm:text-2xl font-bold font-mono text-white" x-text="formatRupiah(profitSplit.investorDaily)">
-                            Rp 0
-                        </div>
-                        <div class="pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-                            <span>Est. Bulanan:</span>
-                            <span class="font-mono text-sm font-semibold text-emerald-300" x-text="formatRupiah(profitSplit.investorMonthly)">Rp 0</span>
-                        </div>
-                    </div>
-
-                    <!-- Pekerja 1 (50% dari Sisa) -->
-                    <div class="bg-slate-950/90 border border-sky-500/35 rounded-xl p-4 flex flex-col justify-between gap-3">
-                        <div class="flex items-center justify-between gap-2">
-                            <input type="text"
-                                   x-model="splitLabels.pekerja1"
-                                   @input="saveState()"
-                                   class="bg-transparent border-b border-transparent hover:border-slate-700 focus:border-sky-400 text-xs sm:text-sm font-bold text-sky-400 focus:outline-none w-44">
-                            <span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30">
-                                50% Sisa
-                            </span>
-                        </div>
-                        <div class="text-xl sm:text-2xl font-bold font-mono text-white" x-text="formatRupiah(profitSplit.pekerja1Daily)">
-                            Rp 0
-                        </div>
-                        <div class="pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-                            <span>Est. Bulanan:</span>
-                            <span class="font-mono text-sm font-semibold text-sky-300" x-text="formatRupiah(profitSplit.pekerja1Monthly)">Rp 0</span>
-                        </div>
-                    </div>
-
-                    <!-- Pekerja 2 (50% dari Sisa) -->
-                    <div class="bg-slate-950/90 border border-amber-500/35 rounded-xl p-4 flex flex-col justify-between gap-3">
-                        <div class="flex items-center justify-between gap-2">
-                            <input type="text"
-                                   x-model="splitLabels.pekerja2"
-                                   @input="saveState()"
-                                   class="bg-transparent border-b border-transparent hover:border-slate-700 focus:border-amber-400 text-xs sm:text-sm font-bold text-amber-400 focus:outline-none w-44">
-                            <span class="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                                50% Sisa
-                            </span>
-                        </div>
-                        <div class="text-xl sm:text-2xl font-bold font-mono text-white" x-text="formatRupiah(profitSplit.pekerja2Daily)">
-                            Rp 0
-                        </div>
-                        <div class="pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-                            <span>Est. Bulanan:</span>
-                            <span class="font-mono text-sm font-semibold text-amber-300" x-text="formatRupiah(profitSplit.pekerja2Monthly)">Rp 0</span>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Operational Table Section (Full Width) -->
-            <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
-                <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900/60">
-                    <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                        <h2 class="text-xs sm:text-sm font-bold text-white uppercase tracking-wide">Tabel Operasional &amp; Margin Armada</h2>
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-slate-800 text-slate-400" x-text="rows.length + ' Baris'"></span>
-                    </div>
-
-                    <div class="flex flex-wrap items-center gap-2">
-                        <!-- Tombol Gabung Baris dengan Plat / Supir Sama -->
-                        <button x-show="duplicateArmadaGroupsCount > 0"
-                                @click="mergeDuplicateArmadaRows()"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition cursor-pointer"
-                                title="Gabungkan baris yang memiliki Nomor Plat atau Nama Supir yang sama menjadi 1 armada">
-                            <i data-lucide="merge" class="w-3.5 h-3.5"></i>
-                            <span x-text="'Gabung ' + duplicateArmadaGroupsCount + ' Armada Sama'"></span>
-                        </button>
-
-                        <!-- Sinkronisasi Material Per Armada (Samakan Semua Rit dalam 1 Supir/Armada) -->
-                        <button @click="harmonizeArmadaMaterials()"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/40 transition cursor-pointer"
-                                title="Samakan jenis material seluruh rit pada masing-masing armada">
-                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-                            <span>Samakan Material Per Armada</span>
-                        </button>
-
-                        <!-- Upload Banyak Foto Surat Jalan Sekaligus (Bulk) -->
-                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 transition cursor-pointer"
-                               title="Pilih banyak foto surat jalan sekaligus untuk dipisahkan ke masing-masing mobil">
-                            <i data-lucide="images" class="w-3.5 h-3.5"></i>
-                            <span>Upload Multi-Foto (Bulk)</span>
-                            <input type="file" accept="image/*" multiple @change="handleBatchPhotoFiles($event)" class="hidden">
-                        </label>
-
-                        <button @click="addRow()"
-                                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer">
-                            <i data-lucide="plus" class="w-3.5 h-3.5 stroke-[2.5]"></i>
-                            <span>Tambah Armada</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                        <thead>
-                            <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                                <th class="py-2.5 px-2 text-center w-9">#</th>
-                                <th class="py-2.5 px-2.5 w-[195px]">No. Plat, Supir &amp; Armada</th>
-                                <th class="py-2.5 px-2.5">Surat Jalan &amp; Rincian Index Per Rit (Sesuai Foto)</th>
-                                <th class="py-2.5 px-2 text-center w-14">Mobil</th>
-                                <th class="py-2.5 px-2 text-center w-16">Rit</th>
-                                <th class="py-2.5 px-2 text-center w-20">Index</th>
-                                <th class="py-2.5 px-2.5 text-right w-[124px] text-emerald-400">Total Margin</th>
-                                <th class="py-2.5 px-2 text-center w-16">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-800/80 text-xs">
-                            <template x-for="(row, idx) in rows" :key="row.id">
-                                <tr class="odd:bg-slate-900 even:bg-slate-850/60 hover:bg-slate-800/70 transition-colors align-middle">
-                                    <!-- No -->
-                                    <td class="py-3 px-2 text-center align-middle font-mono text-xs text-slate-500" x-text="idx + 1"></td>
-
-                                    <!-- Nomor Plat, Nama Supir & Catatan Armada -->
-                                    <td class="py-3 px-2.5 w-[195px] align-middle">
-                                        <div class="space-y-1.5">
-                                            <input type="text"
-                                                   x-model="row.plateNumber"
-                                                   @input="row.plateNumber = (row.plateNumber || '').toUpperCase(); saveState()"
-                                                   @blur="onArmadaIdentityBlur(row)"
-                                                   @keydown.enter.prevent="$event.target.blur()"
-                                                   placeholder="B 1234 XYZ"
-                                                   title="Nomor Plat Kendaraan (plat sama otomatis digabung jadi 1 armada)"
-                                                   class="w-full bg-slate-950/90 border border-slate-700 focus:border-amber-400 rounded-lg px-2 py-1 font-mono text-xs font-bold uppercase tracking-wide text-amber-300 placeholder-slate-600 focus:outline-none transition">
-                                            <input type="text"
-                                                   x-model="row.driverName"
-                                                   @input="saveState()"
-                                                   @blur="onArmadaIdentityBlur(row)"
-                                                   @keydown.enter.prevent="$event.target.blur()"
-                                                   placeholder="Nama Supir..."
-                                                   title="Nama Supir Armada (supir sama otomatis digabung jadi 1 armada)"
-                                                   class="w-full bg-slate-950/90 border border-slate-700/90 focus:border-sky-500 rounded-lg px-2 py-1 text-xs font-semibold text-white placeholder-slate-500 focus:outline-none transition">
-                                            <input type="text"
-                                                   x-model="row.note"
-                                                   @input="saveState()"
-                                                   placeholder="Armada / Catatan..."
-                                                   class="w-full bg-slate-950/90 border border-slate-700/80 focus:border-emerald-500 rounded-lg px-2 py-1 text-xs font-medium text-slate-300 placeholder-slate-500 focus:outline-none transition">
-                                            <div x-show="isRowSameArmada(row, idx)"
-                                                 class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[10px] font-semibold text-amber-300">
-                                                <i data-lucide="link" class="w-2.5 h-2.5"></i>
-                                                <span>1 Armada dengan baris lain</span>
-                                            </div>
-                                        </div>
-                                    <!-- Surat Jalan & Rincian Index Per Rit (Grid Simetris Tengah 1 Kartu per Foto / Rit) -->
-                                    <td class="py-3 px-2.5 align-middle">
-                                        <div class="space-y-2">
-                                            <template x-for="(trip, tIdx) in getRowTrips(row)" :key="trip.uid">
-                                                <div class="grid grid-cols-[54px_76px_minmax(130px,1fr)_64px_104px_96px_28px] items-center gap-2.5 bg-slate-950/90 border border-slate-800 hover:border-slate-700 rounded-xl p-2.5 transition">
-                                                    <!-- Nomor Rit -->
-                                                    <div class="flex items-center justify-center">
-                                                        <span class="w-full py-1.5 rounded bg-slate-800 font-mono text-[10px] font-bold text-slate-300 text-center"
-                                                              x-text="'Rit #' + (tIdx + 1)"></span>
-                                                    </div>
-
-                                                    <!-- Pratinjau Foto Nota Asli -->
-                                                    <div class="flex items-center justify-center">
-                                                        <template x-if="trip.photo">
-                                                            <div class="relative group photo-realistic-frame p-1 rounded-lg border border-slate-700/90 hover:border-emerald-400/80 transition">
-                                                                <img :src="trip.photo"
-                                                                     alt="Surat Jalan Asli"
-                                                                     @click="openImagePreview(trip.photo, (row.plateNumber || row.driverName || 'Armada #' + (idx + 1)) + ' • Rit #' + (tIdx + 1) + ' (' + getMaterialNameFromList(materials, trip.materialId) + ' • Index ' + formatNumber(trip.index) + ')')"
-                                                                     class="h-14 w-16 object-contain rounded bg-white p-0.5 shadow cursor-zoom-in group-hover:scale-[1.03] transition-transform">
-                                                                <button @click.stop="openImagePreview(trip.photo, (row.plateNumber || row.driverName || 'Armada #' + (idx + 1)) + ' • Rit #' + (tIdx + 1) + ' (' + getMaterialNameFromList(materials, trip.materialId) + ' • Index ' + formatNumber(trip.index) + ')')"
-                                                                        title="Perbesar Foto Surat Jalan"
-                                                                        class="absolute bottom-0.5 right-0.5 p-0.5 rounded bg-slate-950/85 hover:bg-emerald-500 text-slate-200 hover:text-slate-950 border border-slate-700 shadow opacity-90 group-hover:opacity-100 transition cursor-pointer">
-                                                                    <i data-lucide="maximize-2" class="w-2.5 h-2.5"></i>
-                                                                </button>
-                                                                <button @click.stop="removeTripPhoto(row, tIdx)"
-                                                                        title="Hapus foto surat jalan ini"
-                                                                        class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center text-[10px] opacity-0 group-hover:opacity-100 transition shadow-lg cursor-pointer">
-                                                                    ×
-                                                                </button>
-                                                            </div>
-                                                        </template>
-                                                        <template x-if="!trip.photo">
-                                                            <label class="h-14 w-[72px] rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-dashed border-slate-700 hover:border-sky-400 flex flex-col items-center justify-center text-sky-400 cursor-pointer transition"
-                                                                   title="Unggah foto surat jalan untuk Rit ini">
-                                                                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-                                                                <span class="text-[9px] font-semibold mt-0.5">Foto Nota</span>
-                                                                <input type="file" accept="image/*" @change="handleTripPhotoUpload($event, idx, tIdx)" class="hidden">
-                                                            </label>
-                                                        </template>
-                                                    </div>
-
-                                                    <!-- Pilihan Material Per Surat Jalan -->
-                    <div class="min-w-0 flex flex-col justify-center">
-                        <label class="block text-[9px] uppercase tracking-wider text-slate-500 mb-1 leading-none">Material</label>
-                        <select :value="trip.materialId || ''"
-                                @change="trip.materialId = $event.target.value; onTripMaterialChange(row, trip)"
-                                class="w-full h-7 bg-slate-900 border border-slate-700 rounded-lg px-2 text-xs font-semibold text-white focus:outline-none focus:border-emerald-500">
-                            <option value="">-- Manual --</option>
-                            <template x-for="mat in materials" :key="mat.id">
-                                <option :value="mat.id"
-                                        :selected="mat.id === trip.materialId"
-                                        x-text="mat.name"></option>
-                            </template>
-                        </select>
-                    </div>
-
-                                                    <!-- Input Index Khusus Surat Jalan Ini -->
-                                                    <div class="flex flex-col justify-center">
-                                                        <label class="block text-[9px] uppercase tracking-wider text-slate-500 mb-1 text-center leading-none">Index</label>
-                                                        <input type="text"
-                                                               inputmode="decimal"
-                                                               :value="trip.indexText !== undefined ? trip.indexText : String(trip.index ?? '')"
-                                                               @focus="$event.target.select()"
-                                                               @input="updateTripDecimalField(row, trip, 'index', $event.target)"
-                                                               @blur="commitTripDecimalField(row, trip, 'index', $event.target)"
-                                                               @keydown.enter.prevent="$event.target.blur()"
-                                                               placeholder="0"
-                                                               class="w-full h-7 bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg px-1.5 text-center font-mono text-xs font-bold text-amber-300 focus:outline-none">
-                                                    </div>
-
-                                                    <!-- Input Margin/Idx Khusus Surat Jalan Ini -->
-                                                    <div class="flex flex-col justify-center">
-                                                        <label class="block text-[9px] uppercase tracking-wider text-slate-500 mb-1 text-right truncate leading-none">Margin/Idx</label>
-                                                        <input type="text"
-                                                               inputmode="numeric"
-                                                               :value="formatRupiahInput(getEffectiveTripMarginPerIndex(trip))"
-                                                               :readonly="Boolean(trip.materialId)"
-                                                               @input="if (!trip.materialId) updateTripRupiahField(row, trip, 'marginPerIndex', $event)"
-                                                               :class="trip.materialId ? 'border-emerald-500/40 bg-emerald-950/20 text-emerald-300 cursor-not-allowed' : 'border-slate-700 text-white'"
-                                                               :title="trip.materialId ? 'Otomatis dari Master Material (pilih -- Manual -- jika ingin ubah manual)' : 'Input margin manual'"
-                                                               class="w-full h-7 bg-slate-900 border focus:border-emerald-500 rounded-lg px-2 text-right font-mono text-xs font-semibold focus:outline-none">
-                                                    </div>
-
-                                                    <!-- Subtotal Rupiah Rit Ini -->
-                                                    <div class="flex flex-col justify-center text-right min-w-0">
-                                                        <span class="block text-[9px] uppercase tracking-wider text-slate-500 mb-1 leading-none">Subtotal</span>
-                                                        <div class="h-7 flex items-center justify-end">
-                                                            <span class="font-mono text-xs font-bold text-emerald-400 whitespace-nowrap"
-                                                                  x-text="formatRupiah(calcTripTotal(trip))"></span>
-                                                        </div>
-                                                    </div>
-
-                                                    <!-- Hapus Rit Ini (Tetap reservasi kolom agar posisi simetris di semua baris) -->
-                                                    <div class="flex items-center justify-center self-center">
-                                                        <button x-show="getRowTrips(row).length > 1"
-                                                                @click="removeTripFromRow(row, tIdx)"
-                                                                title="Hapus Rit ini"
-                                                                class="w-7 h-7 flex items-center justify-center rounded-lg bg-rose-950/50 hover:bg-rose-900 text-rose-300 transition cursor-pointer">
-                                                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            </template>
-
-                                            <!-- Tombol Tambah Rit / Upload Multi-Foto Surat Jalan ke Armada Ini -->
-                                            <div class="flex flex-wrap items-center gap-2 pt-0.5">
-                                                <button @click="addTripToRow(row)"
-                                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition cursor-pointer">
-                                                    <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
-                                                    <span>+ Tambah Rit / Index</span>
-                                                </button>
-
-                                                <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 cursor-pointer transition">
-                                                    <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-                                                    <span>+ Upload Foto Surat Jalan</span>
-                                                    <input type="file" accept="image/*" multiple @change="handlePhotoUpload($event, idx)" class="hidden">
-                                                </label>
-                                            </div>
-                                        </div>
-                                    </td>
-
-                                    <!-- Mobil -->
-                                    <td class="py-3 px-2 text-center align-middle">
-                                        <div class="flex items-center justify-center">
-                                            <input type="number"
-                                                   x-model.number="row.mobil"
-                                                   @input="saveState()"
-                                                   min="0"
-                                                   class="w-12 h-8 bg-slate-950/90 border border-slate-700 focus:border-emerald-500 rounded-lg px-1 text-center font-mono text-xs font-bold text-white focus:outline-none">
-                                        </div>
-                                    </td>
-
-                                    <!-- Total Rit (Otomatis dari jumlah surat jalan / trip di armada ini) -->
-                                    <td class="py-3 px-2 text-center align-middle">
-                                        <div class="flex items-center justify-center">
-                                            <span class="inline-flex items-center justify-center min-w-[40px] h-8 px-2 rounded-lg bg-slate-950/80 border border-slate-800 font-mono text-xs font-bold text-white"
-                                                  x-text="formatNumber(calcRowTotalRit(row))"></span>
-                                        </div>
-                                    </td>
-
-                                    <!-- Total Index Armada Ini (Penjumlahan index tiap foto surat jalan, non-pasir) -->
-                                    <td class="py-3 px-2 text-center align-middle">
-                                        <div class="flex items-center justify-center">
-                                            <span class="inline-flex items-center justify-center min-w-[46px] h-8 px-2 rounded-lg bg-slate-950/80 border border-slate-800 font-mono text-xs font-bold text-amber-300"
-                                                  x-text="formatNumber(calcRowTotalIndex(row))"></span>
-                                        </div>
-                                    </td>
-
-                                    <!-- Total Row Margin -->
-                                    <td class="py-3 px-2.5 text-right align-middle font-mono text-xs sm:text-sm font-bold text-emerald-400 whitespace-nowrap"
-                                        x-text="formatRupiah(calcRowTotal(row))"></td>
-
-                                    <!-- Aksi -->
-                                    <td class="py-3 px-2 text-center align-middle">
-                                        <div class="inline-flex items-center justify-center gap-1">
-                                            <button @click="duplicateRow(idx)"
-                                                    title="Duplikasi armada"
-                                                    class="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer">
-                                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                                            </button>
-                                            <button @click="removeRow(idx)"
-                                                    title="Hapus armada"
-                                                    class="p-1.5 rounded bg-rose-950/60 hover:bg-rose-900 text-rose-300 transition cursor-pointer">
-                                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </template>
-                        </tbody>
-                        <tfoot class="bg-slate-950 border-t border-slate-700 font-mono text-xs sm:text-sm">
-                            <template x-for="mItem in materialBreakdown" :key="mItem.name">
-                                <tr class="bg-slate-900/90 border-b border-slate-800/80 text-xs">
-                                    <td colspan="3" class="py-2 px-3 font-sans font-semibold text-slate-300"
-                                        x-text="'Total ' + mItem.name"></td>
-                                    <td class="py-2 px-2 text-center text-slate-500">-</td>
-                                    <td class="py-2 px-2 text-center font-bold text-sky-300" x-text="formatNumber(mItem.rit)"></td>
-                                    <td class="py-2 px-2 text-center font-bold text-amber-300" x-text="formatNumber(mItem.volume) + ' m³'"></td>
-                                    <td class="py-2 px-2.5 text-right font-bold text-emerald-300 whitespace-nowrap" x-text="formatRupiah(mItem.margin)"></td>
-                                    <td></td>
-                                </tr>
-                            </template>
-                            <tr>
-                                <td colspan="3" class="py-2.5 px-3 font-sans font-bold text-slate-300 uppercase">Total Keseluruhan</td>
-                                <td class="py-2.5 px-2 text-center font-bold text-white"
-                                    :title="'Dihitung berdasarkan unit armada unik'"
-                                    x-text="formatNumber(totals.totalMobil)"></td>
-                                <td class="py-2.5 px-2 text-center font-bold text-white" x-text="formatNumber(totals.totalRitase)"></td>
-                                <td class="py-2.5 px-2 text-center font-bold text-amber-400" x-text="formatNumber(totals.totalVolume)"></td>
-                                <td class="py-2.5 px-2.5 text-right font-bold text-sm sm:text-base text-emerald-400 whitespace-nowrap" x-text="formatRupiah(totals.grandTotalMargin)"></td>
-                                <td></td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
-            </section>
-        </div>
-
-        <!-- ========================================================= -->
-        <!-- MENU 3: MASTER HARGA MATERIAL                             -->
-        <!-- ========================================================= -->
-        <div x-show="activeTab === 'material'" class="space-y-5" style="display: none;">
-            <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
-                <div>
-                    <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                        <i data-lucide="layers" class="w-5 h-5 text-amber-400"></i>
-                        <span>Master Harga Material &amp; Margin</span>
-                    </h2>
-                    <p class="text-xs text-slate-400 mt-0.5">Atur harga ambil, harga jual, dan basis perhitungan (Per Rit atau Per Index) untuk setiap jenis material.</p>
-                </div>
-                <button @click="addMaterial()"
-                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition cursor-pointer">
-                    <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
-                    <span>Tambah Material Baru</span>
-                </button>
-            </section>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                <template x-for="(mat, mIdx) in materials" :key="mat.id">
-                    <div class="relative overflow-hidden bg-slate-900 border border-slate-700/80 rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-xl group transition-all duration-300 hover:border-amber-400/60">
-                        <!-- Real Photographic Background Layer based on Material Category or Custom Photo -->
-                        <img :src="getMaterialBackgroundUrl(mat)"
-                             :alt="mat.name"
-                             @error="handleMaterialBgError($event, mat)"
-                             class="absolute inset-0 w-full h-full object-cover object-center opacity-50 group-hover:scale-105 group-hover:opacity-60 transition-all duration-500 pointer-events-none select-none">
-                        <!-- Dark Gradient Overlay for High Readability -->
-                        <div class="absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/85 to-slate-950/95 pointer-events-none"></div>
-
-                        <div class="relative z-10 space-y-3">
-                            <div class="flex items-center justify-between gap-2">
-                                <input type="text"
-                                       x-model="mat.name"
-                                       @input="saveState()"
-                                       placeholder="Nama Material..."
-                                       class="bg-slate-950/85 backdrop-blur-sm border border-slate-700 focus:border-amber-400 rounded-lg px-3 py-1.5 text-sm font-bold text-white focus:outline-none w-full">
-                                <button @click="removeMaterial(mIdx)"
-                                        title="Hapus material"
-                                        class="p-2 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-rose-300 border border-rose-800/60 transition cursor-pointer">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
-                            </div>
-
-                            <!-- Category Badge Indicator & Custom Background Upload -->
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-slate-950/85 text-amber-300 border border-amber-500/30 backdrop-blur-sm">
-                                    <i data-lucide="layers" class="w-3 h-3 text-amber-400"></i>
-                                    <span x-text="getMaterialCategoryLabel(mat)"></span>
-                                </span>
-
-                                <div class="flex items-center gap-1">
-                                    <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-950/85 hover:bg-slate-800 text-sky-300 border border-sky-500/30 cursor-pointer transition backdrop-blur-sm"
-                                           title="Ganti gambar background dengan foto material Anda sendiri">
-                                        <i data-lucide="camera" class="w-3 h-3"></i>
-                                        <span>Ganti Foto</span>
-                                        <input type="file" accept="image/*" @change="handleMaterialCustomBgUpload($event, mat)" class="hidden">
-                                    </label>
-                                    <button x-show="mat.customBgPhoto"
-                                            @click="removeMaterialCustomBg(mat)"
-                                            title="Kembalikan gambar otomatis sesuai kategori"
-                                            class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-950/85 hover:bg-rose-900 text-rose-300 border border-rose-500/30 cursor-pointer transition">
-                                        Reset
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-300 mb-1">Basis Perhitungan Margin:</label>
-                                <select x-model="mat.basis"
-                                        @change="saveState()"
-                                        class="w-full bg-slate-950/85 backdrop-blur-sm border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-semibold text-amber-300 focus:outline-none focus:border-amber-400">
-                                    <option value="rit">Per Rit (Selisih ÷ Index)</option>
-                                    <option value="index">Per Index / m³ (Selisih Langsung)</option>
-                                </select>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-2.5">
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-slate-300 mb-1">Harga Ambil</label>
-                                    <input type="text"
-                                           inputmode="numeric"
-                                           :value="formatRupiahInput(mat.hargaAmbil)"
-                                           @input="updateRupiahField(mat, 'hargaAmbil', $event); syncMatchingTripsWithMaterial(mat, false)"
-                                           class="w-full bg-slate-950/85 backdrop-blur-sm border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 font-mono text-xs sm:text-sm font-semibold text-white focus:outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-slate-300 mb-1">Harga Jual</label>
-                                    <input type="text"
-                                           inputmode="numeric"
-                                           :value="formatRupiahInput(mat.hargaJual)"
-                                           @input="updateRupiahField(mat, 'hargaJual', $event); syncMatchingTripsWithMaterial(mat, false)"
-                                           class="w-full bg-slate-950/85 backdrop-blur-sm border border-slate-700 focus:border-emerald-400 rounded-lg px-2.5 py-1.5 font-mono text-xs sm:text-sm font-semibold text-emerald-300 focus:outline-none">
-                                </div>
-                            </div>
-
-                            <div class="bg-slate-950/85 backdrop-blur-sm border border-slate-800 rounded-lg p-3 flex items-center justify-between">
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-300 mb-1">Basis Perhitungan Margin:</label>
-                                <select x-model="mat.basis"
-                                        @change="syncMatchingTripsWithMaterial(mat, false); saveState()"
-                                        class="w-full bg-slate-950/85 backdrop-blur-sm border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-semibold text-amber-300 focus:outline-none focus:border-amber-400">
-                                    <option value="rit">Per Rit (Selisih ÷ Index)</option>
-                                    <option value="index">Per Index / m³ (Selisih Langsung)</option>
-                                </select>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-2.5">
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-slate-300 mb-1">Harga Ambil</label>
-                                    <input type="text"
-                                           inputmode="numeric"
-                                           :value="formatRupiahInput(mat.hargaAmbil)"
-                                           @input="updateRupiahField(mat, 'hargaAmbil', $event); syncMatchingTripsWithMaterial(mat, false)"
-                                           class="w-full bg-slate-950/85 backdrop-blur-sm border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 font-mono text-xs sm:text-sm font-semibold text-white focus:outline-none">
-                                </div>
-                                <div>
-                                    <label class="block text-[11px] font-semibold text-slate-300 mb-1">Harga Jual</label>
-                                    <input type="text"
-                                           inputmode="numeric"
-                                           :value="formatRupiahInput(mat.hargaJual)"
-                                           @input="updateRupiahField(mat, 'hargaJual', $event); syncMatchingTripsWithMaterial(mat, false)"
-                                           class="w-full bg-slate-950/85 backdrop-blur-sm border border-slate-700 focus:border-emerald-400 rounded-lg px-2.5 py-1.5 font-mono text-xs sm:text-sm font-semibold text-emerald-300 focus:outline-none">
-                                </div>
-                            </div>
-
-                            <div class="bg-slate-950/85 backdrop-blur-sm border border-slate-800 rounded-lg p-3 flex items-center justify-between">
-                                <span class="text-xs text-slate-400" x-text="mat.basis === 'rit' ? 'Selisih / Rit:' : 'Margin / Index:'"></span>
-                                <span class="font-mono text-sm font-bold"
-                                      :class="calcMaterialDiff(mat) >= 0 ? 'text-emerald-400' : 'text-rose-400'"
-                                      x-text="formatRupiah(calcMaterialDiff(mat))"></span>
-                            </div>
-                        </div>
-
-                        <div class="relative z-10 pt-3 border-t border-slate-800/80 flex flex-wrap gap-2">
-                            <button @click="applyMaterialToMatchingRows(mat)"
-                                    class="flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900/90 hover:bg-slate-800 text-amber-300 border border-slate-700 transition cursor-pointer">
-                                Update Baris Terkait
-                            </button>
-                            <button @click="applyMaterialToAllRows(mat)"
-                                    class="flex-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition cursor-pointer">
-                                Terapkan Semua Baris
-                            </button>
-                        </div>
-                    </div>
-                </template>
-            </div>
-        </div>
-
-        <!-- ========================================================= -->
-        <!-- MENU 4: RIWAYAT DATA TERSIMPAN                            -->
-        <!-- ========================================================= -->
-        <div x-show="activeTab === 'riwayat'" class="space-y-5" style="display: none;">
-            <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 shadow-lg">
-                <div>
-                    <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                        <i data-lucide="database" class="w-5 h-5 text-sky-400"></i>
-                        <span>Arsip &amp; Riwayat Data Tersimpan</span>
-                    </h2>
-                    <p class="text-xs text-slate-400 mt-0.5">Filter, cari, ekspor rekap CSV, atau cadangkan/pulihkan data harian dari Cloud.</p>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2">
-                    <input type="text"
-                           x-model="historySearch"
-                           placeholder="Cari tanggal / catatan..."
-                           class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400">
-                    <input type="month"
-                           x-model="historyMonthFilter"
-                           class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-xs text-white focus:outline-none focus:border-sky-400">
-                    <button x-show="historyMonthFilter || historySearch"
-                            @click="historyMonthFilter = ''; historySearch = ''"
-                            class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
-                        Reset Filter
-                    </button>
-                    <button @click="exportHistoryCSV()"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition cursor-pointer">
-                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-                        <span>Rekap CSV</span>
-                    </button>
-                    <button @click="exportBackupJSON()"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
-                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                        <span>Backup JSON</span>
-                    </button>
-                    <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition cursor-pointer">
-                        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                        <span>Restore JSON</span>
-                        <input type="file" accept="application/json" @change="importBackupJSON($event)" class="hidden">
-                    </label>
-                </div>
-            </section>
-
-            <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                        <thead>
-                            <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                                <th class="py-3 px-4">Tanggal</th>
-                                <th class="py-3 px-3">Catatan / Proyek</th>
+                                <th class="py-3 px-3">Material &amp; Index Dikirim</th>
                                 <th class="py-3 px-3 text-center">Mobil</th>
                                 <th class="py-3 px-3 text-center">Rit</th>
                                 <th class="py-3 px-3 text-center">Volume (m³)</th>
@@ -1674,7 +868,18 @@
                             <template x-for="rec in filteredDailyRecords" :key="rec.date">
                                 <tr class="odd:bg-slate-900 even:bg-slate-850/60 hover:bg-slate-800/70 transition-colors">
                                     <td class="py-3 px-4 whitespace-nowrap font-mono font-bold text-white" x-text="formatFullDateID(rec.date)"></td>
-                                    <td class="py-3 px-3 text-slate-300 max-w-[220px] truncate" x-text="rec.dailyNote || '-'"></td>
+                                    <td class="py-3 px-3 text-slate-300 max-w-[260px]">
+                                        <div class="flex flex-wrap gap-1.5">
+                                            <template x-for="mItem in getMaterialBreakdown(rec.rows || [], rec.materials || materials)" :key="mItem.name">
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950 border border-slate-700/80 text-[11px] whitespace-nowrap">
+                                                    <span class="font-semibold text-emerald-300" x-text="mItem.name"></span>
+                                                    <span class="text-slate-500">•</span>
+                                                    <span class="font-mono font-bold text-amber-400" x-text="formatNumber(mItem.volume) + ' m³'"></span>
+                                                </span>
+                                            </template>
+                                            <span x-show="!rec.rows || rec.rows.length === 0" class="text-slate-500 text-xs">-</span>
+                                        </div>
+                                    </td>
                                     <td class="py-3 px-3 text-center font-mono" x-text="formatNumber(rec.totals?.totalMobil || 0)"></td>
                                     <td class="py-3 px-3 text-center font-mono" x-text="formatNumber(rec.totals?.totalRitase || 0)"></td>
                                     <td class="py-3 px-3 text-center font-mono font-semibold text-amber-400" x-text="formatNumber(rec.totals?.totalVolume || 0)"></td>
@@ -1733,234 +938,642 @@
         </div>
 
         <!-- ========================================================= -->
-        <!-- MENU 5: REKAP PEMBAYARAN INVESTOR & PEKERJA               -->
+        <!-- MENU 2: INPUT OPERASIONAL HARIAN                          -->
         <!-- ========================================================= -->
-        <div x-show="activeTab === 'pembayaran'" class="space-y-5" style="display: none;">
-            <!-- Header & Filter Pembayaran -->
-            <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 shadow-lg">
-                <div>
-                    <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                        <i data-lucide="badge-dollar-sign" class="w-5 h-5 text-indigo-400"></i>
-                        <span>Rekap Pembayaran Investor &amp; Pekerja</span>
-                    </h2>
-                    <p class="text-xs text-slate-400 mt-0.5">Klik tombol nominal pada masing-masing penerima untuk menandai Sudah Dibayar / Belum Dibayar, serta unggah bukti transfer Investor.</p>
+        <div x-show="activeTab === 'operasional'" class="space-y-5" style="display: none;">
+            <!-- Header & Kalender Harian -->
+            <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4 shadow-lg">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold uppercase tracking-wider">
+                                Input Operasional
+                            </span>
+                            <span class="text-xs font-mono"
+                                  :class="isCurrentDateSaved ? 'text-emerald-400' : 'text-amber-300'"
+                                  x-text="isCurrentDateSaved ? '• Tersimpan di Cloud' : '• Belum Disimpan (Draft)'"></span>
+                        </div>
+                        <h2 class="text-base sm:text-lg font-bold text-white mt-1" x-text="'Laporan Tanggal ' + formatFullDateID(activeDate)"></h2>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="date"
+                               x-model="activeDate"
+                               @change="onActiveDateChange()"
+                               class="bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-lg px-3 py-1.5 font-mono text-xs text-white focus:outline-none">
+                        <button @click="askCreateNewForActiveDate()"
+                                class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                            Kosongkan Form
+                        </button>
+                        <button @click="saveDailyRecord()"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer">
+                            <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+                            <span>Simpan Laporan</span>
+                        </button>
+                    </div>
                 </div>
 
+                <!-- Strip Kalender Harian -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <div class="flex items-center gap-2">
+                            <button @click="shiftCalendarMonth(-1)" class="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">
+                                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <span class="font-mono font-bold text-slate-200" x-text="calendarMonth"></span>
+                            <button @click="shiftCalendarMonth(1)" class="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                        <span class="text-[11px] text-slate-400">Klik tanggal yang ada datanya atau hari ini</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+                        <template x-for="d in calendarMonthDays" :key="d.date">
+                            <button @click="selectCalendarDate(d.date)"
+                                    :disabled="!d.isSelectable"
+                                    class="flex-1 min-w-[36px] py-1.5 rounded-lg border text-center transition"
+                                    :class="d.date === activeDate
+                                        ? 'bg-emerald-500 border-emerald-400 text-slate-950 font-bold'
+                                        : (d.hasData
+                                            ? 'bg-slate-800 border-emerald-500/40 text-emerald-300 hover:bg-slate-700 cursor-pointer'
+                                            : (d.isToday
+                                                ? 'bg-slate-800 border-amber-400/50 text-amber-300 hover:bg-slate-700 cursor-pointer'
+                                                : 'bg-slate-950/60 border-slate-800/80 text-slate-600 cursor-not-allowed'))">
+                                <span class="block text-[9px] uppercase" x-text="d.dayName"></span>
+                                <span class="block font-mono text-xs font-bold" x-text="d.dayNum"></span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Catatan Harian -->
+                <div>
+                    <input type="text"
+                           x-model="dailyNote"
+                           @input="saveState()"
+                           placeholder="Catatan / Lokasi Proyek Hari Ini (Opsional)..."
+                           class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg px-3.5 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none">
+                </div>
+            </section>
+
+            <!-- Ringkasan & Bagi Hasil Hari Aktif -->
+            <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+                    <span class="text-[11px] text-slate-400 block">Total Mobil / Rit</span>
+                    <span class="font-mono font-bold text-base text-white" x-text="formatNumber(totals.totalMobil) + ' Mobil / ' + formatNumber(totals.totalRitase) + ' Rit'"></span>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+                    <span class="text-[11px] text-slate-400 block">Total Volume</span>
+                    <span class="font-mono font-bold text-base text-amber-400" x-text="formatNumber(totals.totalVolume) + ' m³'"></span>
+                </div>
+                <div class="bg-emerald-950/50 border border-emerald-700/50 rounded-xl p-3.5">
+                    <span class="text-[11px] text-emerald-300 block">Total Margin Hari Ini</span>
+                    <span class="font-mono font-bold text-base text-emerald-400" x-text="formatRupiah(totals.grandTotalMargin)"></span>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+                    <span class="text-[11px] text-slate-400 block">Hari Kerja / Bulan</span>
+                    <div class="flex items-center gap-2 mt-0.5">
+                        <input type="number"
+                               min="1" max="31"
+                               x-model.number="workingDays"
+                               @input="saveState()"
+                               class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-2 py-0.5 font-mono text-sm font-bold text-white text-center focus:outline-none focus:border-emerald-500">
+                        <span class="text-xs text-slate-400">Hari</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Kartu Skema Bagi Hasil Hari Aktif -->
+            <section class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="bg-slate-900 border border-emerald-500/30 rounded-xl p-3.5 flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-400 block" x-text="splitLabels.investor"></span>
+                        <span class="font-mono font-bold text-base text-white" x-text="formatRupiah(profitSplit.investorDaily)"></span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] text-slate-500 block">Est. / Bulan</span>
+                        <span class="font-mono text-xs font-semibold text-emerald-300" x-text="formatRupiah(profitSplit.investorMonthly)"></span>
+                    </div>
+                </div>
+                <div class="bg-slate-900 border border-sky-500/30 rounded-xl p-3.5 flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-sky-400 block" x-text="splitLabels.pekerja1"></span>
+                        <span class="font-mono font-bold text-base text-white" x-text="formatRupiah(profitSplit.pekerja1Daily)"></span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] text-slate-500 block">Est. / Bulan</span>
+                        <span class="font-mono text-xs font-semibold text-sky-300" x-text="formatRupiah(profitSplit.pekerja1Monthly)"></span>
+                    </div>
+                </div>
+                <div class="bg-slate-900 border border-amber-500/30 rounded-xl p-3.5 flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-400 block" x-text="splitLabels.pekerja2"></span>
+                        <span class="font-mono font-bold text-base text-white" x-text="formatRupiah(profitSplit.pekerja2Daily)"></span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] text-slate-500 block">Est. / Bulan</span>
+                        <span class="font-mono text-xs font-semibold text-amber-300" x-text="formatRupiah(profitSplit.pekerja2Monthly)"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Toolbar Tabel Armada -->
+            <section class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
-                    <select x-model="paymentStatusFilter"
-                            class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-indigo-400">
-                        <option value="all">Semua Status</option>
-                        <option value="unpaid">Ada yang Belum Dibayar</option>
-                        <option value="paid">Sudah Lunas Semua</option>
-                    </select>
+                    <button @click="addRow()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>Tambah Armada</span>
+                    </button>
+                    <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 cursor-pointer transition">
+                        <i data-lucide="images" class="w-3.5 h-3.5"></i>
+                        <span>Upload Banyak Foto Sekaligus</span>
+                        <input type="file" accept="image/*" multiple @change="handleBatchPhotoFiles($event)" class="hidden">
+                    </label>
+                    <button x-show="duplicateArmadaGroupsCount > 0"
+                            @click="mergeDuplicateArmadaRows(true)"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition cursor-pointer">
+                        <i data-lucide="git-merge" class="w-3.5 h-3.5"></i>
+                        <span x-text="'Gabung ' + duplicateArmadaGroupsCount + ' Armada Sama'"></span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Tabel Input Operasional Armada -->
+            <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-950/80 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                <th class="py-3 px-2.5 text-center w-10">#</th>
+                                <th class="py-3 px-3 w-[240px]">No. Plat, Supir &amp; Catatan</th>
+                                <th class="py-3 px-3">Rincian Ritase, Material, Index &amp; Foto Surat Jalan</th>
+                                <th class="py-3 px-2 text-center w-16">Rit</th>
+                                <th class="py-3 px-2 text-center w-20">Vol (m³)</th>
+                                <th class="py-3 px-3 text-right w-32">Total Margin</th>
+                                <th class="py-3 px-3 text-center w-24">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/80">
+                            <template x-for="(row, rowIdx) in rows" :key="row.id">
+                                <tr class="odd:bg-slate-900 even:bg-slate-850/40 hover:bg-slate-800/50 align-middle transition-colors"
+                                    :class="isRowSameArmada(row, rowIdx) ? 'ring-1 ring-inset ring-amber-500/30 bg-amber-950/10' : ''">
+                                    <td class="py-3 px-2.5 text-center font-mono text-slate-500 align-middle" x-text="rowIdx + 1"></td>
+                                    <td class="py-3 px-3 space-y-1.5 align-middle">
+                                        <input type="text"
+                                               x-model="row.plateNumber"
+                                               @input="row.plateNumber = (row.plateNumber || '').toUpperCase(); saveState()"
+                                               @blur="onArmadaIdentityBlur(row)"
+                                               placeholder="No. Plat (B 1234 XY)"
+                                               class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 font-mono text-xs uppercase text-amber-300 placeholder-slate-500 focus:outline-none">
+                                        <input type="text"
+                                               x-model="row.driverName"
+                                               @input="saveState()"
+                                               @blur="onArmadaIdentityBlur(row)"
+                                               placeholder="Nama Supir..."
+                                               class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none">
+                                        <input type="text"
+                                               x-model="row.note"
+                                               @input="saveState()"
+                                               placeholder="Keterangan armada..."
+                                               class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg px-2.5 py-1 text-[11px] text-slate-300 placeholder-slate-600 focus:outline-none">
+                                    </td>
+                                    <td class="py-3 px-3 space-y-2">
+                                        <template x-for="(trip, tripIdx) in getRowTrips(row)" :key="trip.uid">
+                                            <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2 grid grid-cols-1 lg:grid-cols-[42px_minmax(150px,1fr)_auto_auto_96px_auto] items-center gap-2.5">
+                                                <span class="font-mono text-[10px] font-bold text-slate-400 whitespace-nowrap" x-text="'Rit #' + (tripIdx + 1)"></span>
+                                                <select x-model="trip.materialId"
+                                                        :value="trip.materialId || ''"
+                                                        @change="onTripMaterialChange(row, trip)"
+                                                        class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none">
+                                                    <option value="" :selected="!trip.materialId">Manual</option>
+                                                    <template x-for="m in materials" :key="m.id">
+                                                        <option :value="m.id" :selected="m.id === trip.materialId" x-text="m.name"></option>
+                                                    </template>
+                                                </select>
+                                                <div class="flex items-center gap-1.5 shrink-0">
+                                                    <span class="text-[10px] text-slate-500">Idx:</span>
+                                                    <input type="text"
+                                                           inputmode="decimal"
+                                                           :value="trip.indexText !== undefined ? trip.indexText : trip.index"
+                                                           @input="trip.indexText = $event.target.value"
+                                                           @blur="commitTripDecimalField(row, trip, 'index', $event.target)"
+                                                           @keydown.enter="$event.target.blur()"
+                                                           class="w-14 bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg px-1.5 py-1.5 font-mono text-xs text-amber-300 text-center focus:outline-none">
+                                                </div>
+                                                <div class="flex items-center gap-1.5 shrink-0">
+                                                    <span class="text-[10px] text-slate-500">Margin:</span>
+                                                    <input type="text"
+                                                           :value="formatRupiahInput(getEffectiveTripMarginPerIndex(trip))"
+                                                           @input="updateTripRupiahField(row, trip, 'marginPerIndex', $event)"
+                                                           :readonly="Boolean(trip.materialId)"
+                                                           :title="trip.materialId ? 'Otomatis dari Master Material' : 'Edit manual'"
+                                                           class="w-24 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 font-mono text-xs text-emerald-300 text-right focus:outline-none"
+                                                           :class="trip.materialId ? 'opacity-80 cursor-not-allowed' : ''">
+                                                </div>
+                                                <span class="font-mono text-xs font-semibold text-emerald-400 text-right whitespace-nowrap"
+                                                      x-text="formatRupiah(calcTripTotal(trip))"></span>
+                                                <div class="flex items-center justify-end gap-1.5 shrink-0">
+                                                    <template x-if="trip.photo">
+                                                        <div class="inline-flex items-center gap-1 photo-realistic-frame p-0.5 rounded border border-slate-700/80">
+                                                            <img :src="trip.photo"
+                                                                 alt="Foto"
+                                                                 @click="openImagePreview(trip.photo, (row.plateNumber || row.driverName || 'Armada') + ' • Rit #' + (tripIdx + 1))"
+                                                                 class="h-8 w-8 object-cover rounded bg-white cursor-zoom-in">
+                                                            <button @click="removeTripPhoto(row, tripIdx)"
+                                                                    class="p-1 rounded bg-rose-950/70 hover:bg-rose-800 text-rose-300"
+                                                                    title="Hapus foto">
+                                                                <i data-lucide="x" class="w-3 h-3"></i>
+                                                            </button>
+                                                        </div>
+                                                    </template>
+                                                    <label class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer text-[11px] whitespace-nowrap"
+                                                           title="Upload foto surat jalan">
+                                                        <i data-lucide="camera" class="w-3 h-3"></i>
+                                                        <span x-text="trip.photo ? 'Ganti' : 'Foto'"></span>
+                                                        <input type="file" accept="image/*" @change="handleTripPhotoUpload($event, rowIdx, tripIdx)" class="hidden">
+                                                    </label>
+                                                    <button x-show="getRowTrips(row).length > 1"
+                                                            @click="removeTripFromRow(row, tripIdx)"
+                                                            class="p-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-300"
+                                                            title="Hapus rit">
+                                                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </template>
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <button @click="addTripToRow(row)"
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition cursor-pointer">
+                                                <i data-lucide="plus" class="w-3 h-3"></i>
+                                                <span>Tambah Rit</span>
+                                            </button>
+                                            <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition cursor-pointer">
+                                                <i data-lucide="images" class="w-3 h-3"></i>
+                                                <span>+ Foto Banyak</span>
+                                                <input type="file" accept="image/*" multiple @change="handlePhotoUpload($event, rowIdx)" class="hidden">
+                                            </label>
+                                        </div>
+                                    </td>
+                                    <td class="py-3 px-2 text-center font-mono align-middle">
+                                        <span class="font-bold text-white" x-text="formatNumber(calcRowTotalRit(row))"></span>
+                                    </td>
+                                    <td class="py-3 px-2 text-center font-mono align-middle">
+                                        <span class="font-semibold text-amber-400" x-text="formatNumber(calcRowTotalIndex(row))"></span>
+                                    </td>
+                                    <td class="py-3 px-3 text-right font-mono font-bold text-emerald-400 align-middle" x-text="formatRupiah(calcRowTotal(row))"></td>
+                                    <td class="py-3 px-3 text-center whitespace-nowrap align-middle">
+                                        <div class="inline-flex items-center gap-1">
+                                            <button @click="duplicateRow(rowIdx)"
+                                                    class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer"
+                                                    title="Duplikasi baris">
+                                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                            <button @click="removeRow(rowIdx)"
+                                                    class="p-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800/50 transition cursor-pointer"
+                                                    title="Hapus baris">
+                                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                        <tfoot class="bg-slate-950 border-t-2 border-slate-700 font-mono text-xs">
+                            <tr>
+                                <td colspan="3" class="py-3 px-4 font-sans font-bold text-slate-300 uppercase">Total Operasional Hari Ini</td>
+                                <td class="py-3 px-2 text-center font-bold text-white" x-text="formatNumber(totals.totalRitase) + ' Rit'"></td>
+                                <td class="py-3 px-2 text-center font-bold text-amber-400" x-text="formatNumber(totals.totalVolume) + ' m³'"></td>
+                                <td class="py-3 px-3 text-right font-bold text-emerald-400" x-text="formatRupiah(totals.grandTotalMargin)"></td>
+                                <td class="py-3 px-3"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- MENU 3: MASTER MATERIAL                                   -->
+        <!-- ========================================================= -->
+        <div x-show="activeTab === 'material'" class="space-y-5" style="display: none;">
+            <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+                <div>
+                    <span class="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[11px] font-bold uppercase tracking-wider">
+                        Master Material
+                    </span>
+                    <h2 class="text-base sm:text-lg font-bold text-white mt-1">Daftar Harga Beli, Jual &amp; Margin Material</h2>
+                    <p class="text-xs text-slate-400">Perubahan harga di sini otomatis menghitung margin pada Input Operasional.</p>
+                </div>
+                <button @click="addMaterial()"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition cursor-pointer shrink-0">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                    <span>Tambah Material</span>
+                </button>
+            </section>
+
+            <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                <template x-for="(mat, mIdx) in materials" :key="mat.id">
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg flex flex-col">
+                        <div class="relative h-28 overflow-hidden bg-slate-950">
+                            <img :src="getMaterialBackgroundUrl(mat)"
+                                 @error="handleMaterialBgError($event, mat)"
+                                 class="w-full h-full object-cover opacity-50">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/50 to-transparent"></div>
+                            <div class="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                                <label class="px-2 py-1 rounded-lg bg-slate-950/80 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[10px] font-medium cursor-pointer">
+                                    <span>Ganti Foto</span>
+                                    <input type="file" accept="image/*" @change="handleMaterialCustomBgUpload($event, mat)" class="hidden">
+                                </label>
+                                <button x-show="mat.customBgPhoto"
+                                        @click="removeMaterialCustomBg(mat)"
+                                        class="px-2 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-800/50 text-[10px]">
+                                    Reset
+                                </button>
+                            </div>
+                            <div class="absolute bottom-2.5 left-3.5 right-3.5">
+                                <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-300 block" x-text="getMaterialCategoryLabel(mat)"></span>
+                                <input type="text"
+                                       x-model="mat.name"
+                                       @input="saveState()"
+                                       class="w-full bg-transparent border-b border-transparent focus:border-amber-400 text-base font-bold text-white focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div class="p-4 space-y-3 flex-1 flex flex-col justify-between">
+                            <div class="space-y-2.5">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="text-slate-400">Basis Hitung</span>
+                                    <select x-model="mat.basis"
+                                            @change="syncMatchingTripsWithMaterial(mat, false); saveState()"
+                                            class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white focus:outline-none">
+                                        <option value="index">Per Index (m³)</option>
+                                        <option value="rit">Per Rit</option>
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="text-[10px] text-slate-400 block mb-0.5">Harga Ambil (Rp)</label>
+                                        <input type="text"
+                                               :value="formatRupiahInput(mat.hargaAmbil)"
+                                               @input="updateRupiahField(mat, 'hargaAmbil', $event); syncMatchingTripsWithMaterial(mat, false)"
+                                               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-xs text-white text-right focus:outline-none focus:border-amber-400">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] text-slate-400 block mb-0.5">Harga Jual (Rp)</label>
+                                        <input type="text"
+                                               :value="formatRupiahInput(mat.hargaJual)"
+                                               @input="updateRupiahField(mat, 'hargaJual', $event); syncMatchingTripsWithMaterial(mat, false)"
+                                               class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-xs text-white text-right focus:outline-none focus:border-emerald-400">
+                                    </div>
+                                </div>
+                                <div class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 flex items-center justify-between">
+                                    <span class="text-[11px] text-slate-400">Selisih / Margin</span>
+                                    <span class="font-mono text-xs font-bold text-emerald-400"
+                                          x-text="formatRupiah(calcMaterialDiff(mat)) + (mat.basis === 'rit' ? ' / Rit' : ' / m³')"></span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-1.5 pt-2 border-t border-slate-800">
+                                <button @click="applyMaterialToMatchingRows(mat)"
+                                        class="flex-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition cursor-pointer">
+                                    Sinkronkan
+                                </button>
+                                <button @click="applyMaterialToAllRows(mat)"
+                                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                                    Semua
+                                </button>
+                                <button @click="removeMaterial(mIdx)"
+                                        class="p-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800/50 transition cursor-pointer"
+                                        title="Hapus material">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </section>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- MENU 4: RIWAYAT DATA                                      -->
+        <!-- ========================================================= -->
+        <div x-show="activeTab === 'riwayat'" class="space-y-5" style="display: none;">
+            <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-lg">
+                <div>
+                    <span class="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-sky-400 text-[11px] font-bold uppercase tracking-wider">
+                        Riwayat Data
+                    </span>
+                    <h2 class="text-base sm:text-lg font-bold text-white mt-1">Arsip &amp; Riwayat Data Tersimpan</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
                     <input type="month"
                            x-model="historyMonthFilter"
-                           class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-xs text-white focus:outline-none focus:border-indigo-400">
-                    <button x-show="historyMonthFilter"
-                            @click="historyMonthFilter = ''"
-                            class="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
-                        Semua Bulan
-                    </button>
-                    <button @click="exportPaymentsCSV()"
-                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 transition cursor-pointer">
+                           class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-xs text-white focus:outline-none">
+                    <input type="text"
+                           x-model="historySearch"
+                           placeholder="Cari tanggal / catatan..."
+                           class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none">
+                    <button @click="exportHistoryCSV()"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition cursor-pointer">
                         <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-                        <span>Ekspor Pembayaran CSV</span>
+                        <span>CSV</span>
                     </button>
+                    <button @click="exportBackupJSON()"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition cursor-pointer">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Backup JSON</span>
+                    </button>
+                    <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer transition">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                        <span>Restore JSON</span>
+                        <input type="file" accept=".json" @change="importBackupJSON($event)" class="hidden">
+                    </label>
                 </div>
             </section>
 
-            <!-- Ringkasan Sudah Dibayar vs Belum Dibayar Per Pihak -->
-            <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <!-- Ringkasan Investor -->
-                <div class="bg-slate-900 border border-emerald-500/30 rounded-xl p-4 space-y-2.5 shadow-md">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400" x-text="splitLabels.investor"></span>
-                        <span class="text-[11px] font-mono text-slate-400" x-text="paymentSummary.investorPaidCount + ' Hari Lunas'"></span>
-                    </div>
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="text-slate-400">Sudah Dibayar:</span>
-                        <span class="font-mono font-bold text-emerald-400" x-text="formatRupiah(paymentSummary.investorPaid)"></span>
-                    </div>
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="text-slate-400">Belum Dibayar:</span>
-                        <span class="font-mono font-bold text-rose-400" x-text="formatRupiah(paymentSummary.investorUnpaid)"></span>
-                    </div>
-                </div>
-
-                <!-- Ringkasan Pekerja 1 -->
-                <div class="bg-slate-900 border border-sky-500/30 rounded-xl p-4 space-y-2.5 shadow-md">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-sky-400" x-text="splitLabels.pekerja1"></span>
-                        <span class="text-[11px] font-mono text-slate-400" x-text="paymentSummary.pekerja1PaidCount + ' Hari Lunas'"></span>
-                    </div>
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="text-slate-400">Sudah Dibayar:</span>
-                        <span class="font-mono font-bold text-emerald-400" x-text="formatRupiah(paymentSummary.pekerja1Paid)"></span>
-                    </div>
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="text-slate-400">Belum Dibayar:</span>
-                        <span class="font-mono font-bold text-rose-400" x-text="formatRupiah(paymentSummary.pekerja1Unpaid)"></span>
-                    </div>
-                </div>
-
-                <!-- Ringkasan Pekerja 2 -->
-                <div class="bg-slate-900 border border-amber-500/30 rounded-xl p-4 space-y-2.5 shadow-md">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-amber-400" x-text="splitLabels.pekerja2"></span>
-                        <span class="text-[11px] font-mono text-slate-400" x-text="paymentSummary.pekerja2PaidCount + ' Hari Lunas'"></span>
-                    </div>
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="text-slate-400">Sudah Dibayar:</span>
-                        <span class="font-mono font-bold text-emerald-400" x-text="formatRupiah(paymentSummary.pekerja2Paid)"></span>
-                    </div>
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="text-slate-400">Belum Dibayar:</span>
-                        <span class="font-mono font-bold text-rose-400" x-text="formatRupiah(paymentSummary.pekerja2Unpaid)"></span>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Tabel Interaktif Rekap Pembayaran Per Tanggal & Bukti Transfer -->
             <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse text-xs sm:text-sm">
                         <thead>
                             <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                                <th class="py-3 px-4">Tanggal &amp; Catatan</th>
+                                <th class="py-3 px-4">Tanggal</th>
+                                <th class="py-3 px-3">Material &amp; Index Dikirim</th>
+                                <th class="py-3 px-3 text-center">Mobil</th>
+                                <th class="py-3 px-3 text-center">Rit</th>
+                                <th class="py-3 px-3 text-center">Volume (m³)</th>
                                 <th class="py-3 px-3 text-right">Total Margin</th>
-                                <th class="py-3 px-3 text-center text-emerald-400" x-text="splitLabels.investor"></th>
-                                <th class="py-3 px-3 text-center text-sky-400" x-text="splitLabels.pekerja1"></th>
-                                <th class="py-3 px-3 text-center text-amber-400" x-text="splitLabels.pekerja2"></th>
-                                <th class="py-3 px-3 text-center">Bukti Transfer Investor</th>
-                                <th class="py-3 px-4 text-center">Aksi Cepat</th>
+                                <th class="py-3 px-3 text-right text-emerald-400">Investor</th>
+                                <th class="py-3 px-3 text-right text-sky-400">Pekerja 1</th>
+                                <th class="py-3 px-3 text-right text-amber-400">Pekerja 2</th>
+                                <th class="py-3 px-4 text-center">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-800/80">
-                            <template x-for="rec in paymentFilteredRecords" :key="rec.date">
-                                <tr class="odd:bg-slate-900 even:bg-slate-850/60 hover:bg-slate-800/70 transition-colors align-middle">
-                                    <td class="py-3 px-4 whitespace-nowrap">
-                                        <span class="font-mono font-bold text-white block" x-text="formatFullDateID(rec.date)"></span>
-                                        <span class="text-[11px] text-slate-400 block truncate max-w-[190px]" x-text="rec.dailyNote || '-'"></span>
-                                    </td>
-                                    <td class="py-3 px-3 text-right font-mono font-bold text-slate-200 whitespace-nowrap"
-                                        x-text="formatRupiah(rec.totals?.grandTotalMargin || 0)"></td>
-
-                                    <!-- Toggle Status Pembayaran Investor -->
-                                    <td class="py-3 px-3 text-center whitespace-nowrap">
-                                        <button @click="toggleRecipientPayment(rec.date, 'investor')"
-                                                title="Klik untuk ubah status pembayaran Investor"
-                                                class="inline-flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl border text-xs font-mono font-bold transition cursor-pointer"
-                                                :class="getPaymentStatus(rec, 'investor').paid
-                                                    ? 'bg-emerald-500/20 hover:bg-emerald-500/30 border-emerald-500/50 text-emerald-300'
-                                                    : 'bg-rose-950/50 hover:bg-rose-900/70 border-rose-700/60 text-rose-300'">
-                                            <span x-text="formatRupiah(rec.profitSplit?.investorDaily || 0)"></span>
-                                            <span class="text-[10px] font-sans uppercase tracking-wider flex items-center gap-1"
-                                                  x-text="getPaymentStatus(rec, 'investor').paid ? '✓ Sudah Dibayar' : '• Belum Dibayar'"></span>
-                                        </button>
-                                    </td>
-
-                                    <!-- Toggle Status Pembayaran Pekerja 1 -->
-                                    <td class="py-3 px-3 text-center whitespace-nowrap">
-                                        <button @click="toggleRecipientPayment(rec.date, 'pekerja1')"
-                                                title="Klik untuk ubah status pembayaran Pekerja 1"
-                                                class="inline-flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl border text-xs font-mono font-bold transition cursor-pointer"
-                                                :class="getPaymentStatus(rec, 'pekerja1').paid
-                                                    ? 'bg-sky-500/20 hover:bg-sky-500/30 border-sky-500/50 text-sky-300'
-                                                    : 'bg-rose-950/50 hover:bg-rose-900/70 border-rose-700/60 text-rose-300'">
-                                            <span x-text="formatRupiah(rec.profitSplit?.pekerja1Daily || 0)"></span>
-                                            <span class="text-[10px] font-sans uppercase tracking-wider flex items-center gap-1"
-                                                  x-text="getPaymentStatus(rec, 'pekerja1').paid ? '✓ Sudah Dibayar' : '• Belum Dibayar'"></span>
-                                        </button>
-                                    </td>
-
-                                    <!-- Toggle Status Pembayaran Pekerja 2 -->
-                                    <td class="py-3 px-3 text-center whitespace-nowrap">
-                                        <button @click="toggleRecipientPayment(rec.date, 'pekerja2')"
-                                                title="Klik untuk ubah status pembayaran Pekerja 2"
-                                                class="inline-flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl border text-xs font-mono font-bold transition cursor-pointer"
-                                                :class="getPaymentStatus(rec, 'pekerja2').paid
-                                                    ? 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/50 text-amber-300'
-                                                    : 'bg-rose-950/50 hover:bg-rose-900/70 border-rose-700/60 text-rose-300'">
-                                            <span x-text="formatRupiah(rec.profitSplit?.pekerja2Daily || 0)"></span>
-                                            <span class="text-[10px] font-sans uppercase tracking-wider flex items-center gap-1"
-                                                  x-text="getPaymentStatus(rec, 'pekerja2').paid ? '✓ Sudah Dibayar' : '• Belum Dibayar'"></span>
-                                        </button>
-                                    </td>
-
-                                    <!-- Bukti Transfer Investor (Preview, Zoom, Upload, Hapus) -->
-                                    <td class="py-3 px-3 text-center">
-                                        <div class="flex items-center justify-center gap-2">
-                                            <template x-if="getPaymentStatus(rec, 'investor').proofPhoto || rec.payments?.investor?.proofPhotoRef">
-                                                <div class="relative group inline-flex items-center gap-1.5">
-                                                    <template x-if="getPaymentStatus(rec, 'investor').proofPhoto">
-                                                        <img :src="getPaymentStatus(rec, 'investor').proofPhoto"
-                                                             alt="Bukti Transfer"
-                                                             @click="openImagePreview(getPaymentStatus(rec, 'investor').proofPhoto, 'Bukti Transfer Investor • ' + formatFullDateID(rec.date))"
-                                                             class="h-12 w-12 object-cover rounded-lg border border-emerald-500/50 bg-white cursor-zoom-in shadow">
-                                                    </template>
-                                                    <template x-if="!getPaymentStatus(rec, 'investor').proofPhoto && rec.payments?.investor?.proofPhotoRef">
-                                                        <button @click="viewInvestorProofPhoto(rec)"
-                                                                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition cursor-pointer">
-                                                            Lihat Bukti
-                                                        </button>
-                                                    </template>
-                                                    <button @click="removeInvestorProof(rec.date)"
-                                                            title="Hapus bukti transfer"
-                                                            class="p-1 rounded-lg bg-rose-950/80 hover:bg-rose-800 text-rose-300 border border-rose-700/60 transition cursor-pointer">
-                                                        <i data-lucide="trash-2" class="w-3 h-3"></i>
-                                                    </button>
-                                                </div>
+                            <template x-for="rec in filteredDailyRecords" :key="rec.date">
+                                <tr class="odd:bg-slate-900 even:bg-slate-850/60 hover:bg-slate-800/70 transition-colors">
+                                    <td class="py-3 px-4 whitespace-nowrap font-mono font-bold text-white" x-text="formatFullDateID(rec.date)"></td>
+                                    <td class="py-3 px-3 text-slate-300 max-w-[260px]">
+                                        <div class="flex flex-wrap gap-1.5">
+                                            <template x-for="mItem in getMaterialBreakdown(rec.rows || [], rec.materials || materials)" :key="mItem.name">
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950 border border-slate-700/80 text-[11px] whitespace-nowrap">
+                                                    <span class="font-semibold text-emerald-300" x-text="mItem.name"></span>
+                                                    <span class="text-slate-500">•</span>
+                                                    <span class="font-mono font-bold text-amber-400" x-text="formatNumber(mItem.volume) + ' m³'"></span>
+                                                </span>
                                             </template>
-
-                                            <label class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 cursor-pointer transition"
-                                                   title="Unggah foto bukti transfer untuk Investor">
-                                                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                                                <span x-text="(getPaymentStatus(rec, 'investor').proofPhoto || rec.payments?.investor?.proofPhotoRef) ? 'Ganti' : 'Upload Bukti'"></span>
-                                                <input type="file" accept="image/*" @change="handleInvestorProofUpload($event, rec.date)" class="hidden">
-                                            </label>
+                                            <span x-show="!rec.rows || rec.rows.length === 0" class="text-slate-500 text-xs">-</span>
                                         </div>
                                     </td>
-
-                                    <!-- Aksi Cepat Lunas Semua / Batalkan -->
+                                    <td class="py-3 px-3 text-center font-mono" x-text="formatNumber(rec.totals?.totalMobil || 0)"></td>
+                                    <td class="py-3 px-3 text-center font-mono" x-text="formatNumber(rec.totals?.totalRitase || 0)"></td>
+                                    <td class="py-3 px-3 text-center font-mono font-semibold text-amber-400" x-text="formatNumber(rec.totals?.totalVolume || 0)"></td>
+                                    <td class="py-3 px-3 text-right font-mono font-bold text-emerald-400" x-text="formatRupiah(rec.totals?.grandTotalMargin || 0)"></td>
+                                    <td class="py-3 px-3 text-right font-mono text-xs text-slate-300" x-text="formatRupiah(rec.profitSplit?.investorDaily || 0)"></td>
+                                    <td class="py-3 px-3 text-right font-mono text-xs text-slate-300" x-text="formatRupiah(rec.profitSplit?.pekerja1Daily || 0)"></td>
+                                    <td class="py-3 px-3 text-right font-mono text-xs text-slate-300" x-text="formatRupiah(rec.profitSplit?.pekerja2Daily || 0)"></td>
                                     <td class="py-3 px-4 text-center whitespace-nowrap">
-                                        <button x-show="!isDayFullyPaid(rec)"
-                                                @click="setAllRecipientsPayment(rec.date, true)"
-                                                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer">
-                                            Lunasi Semua
-                                        </button>
-                                        <button x-show="isDayFullyPaid(rec)"
-                                                @click="setAllRecipientsPayment(rec.date, false)"
-                                                class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer">
-                                            Batalkan Lunas
-                                        </button>
+                                        <div class="inline-flex items-center gap-1.5">
+                                            <button @click="openDetailModal(rec)"
+                                                    class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                                                Detail
+                                            </button>
+                                            <button @click="loadRecordToEditor(rec)"
+                                                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition cursor-pointer">
+                                                Edit
+                                            </button>
+                                            <button @click="printSavedRecord(rec)"
+                                                    class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer"
+                                                    title="Cetak">
+                                                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                            <button @click="askDeleteDailyRecord(rec.date)"
+                                                    class="p-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800/50 transition cursor-pointer"
+                                                    title="Hapus data">
+                                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                             </template>
-                            <tr x-show="paymentFilteredRecords.length === 0">
-                                <td colspan="7" class="py-8 text-center text-sm text-slate-500">
-                                    Tidak ada data pembayaran yang sesuai filter.
+                            <tr x-show="filteredDailyRecords.length === 0">
+                                <td colspan="10" class="py-8 text-center text-sm text-slate-500">
+                                    Tidak ada data riwayat yang sesuai filter.
                                 </td>
                             </tr>
                         </tbody>
-                        <tfoot x-show="paymentFilteredRecords.length > 0" class="bg-slate-950 border-t-2 border-slate-700 font-mono text-xs sm:text-sm">
+                        <tfoot x-show="filteredDailyRecords.length > 0" class="bg-slate-950 border-t-2 border-slate-700 font-mono text-xs sm:text-sm">
                             <tr>
-                                <td class="py-3 px-4 font-sans font-bold text-slate-300 uppercase">
-                                    Total (<span class="text-indigo-400" x-text="paymentFilteredRecords.length"></span> Hari)
+                                <td colspan="2" class="py-3 px-4 font-sans font-bold text-slate-300 uppercase">
+                                    Total Riwayat (<span class="text-sky-400" x-text="filteredDailyRecords.length"></span> Hari)
                                 </td>
-                                <td class="py-3 px-3 text-right font-bold text-white"
-                                    x-text="formatRupiah(paymentFilteredRecords.reduce((s, r) => s + (Number(r.totals?.grandTotalMargin) || 0), 0))"></td>
-                                <td class="py-3 px-3 text-center font-bold text-emerald-400"
-                                    x-text="formatRupiah(paymentFilteredRecords.reduce((s, r) => s + (Number(r.profitSplit?.investorDaily) || 0), 0))"></td>
-                                <td class="py-3 px-3 text-center font-bold text-sky-400"
-                                    x-text="formatRupiah(paymentFilteredRecords.reduce((s, r) => s + (Number(r.profitSplit?.pekerja1Daily) || 0), 0))"></td>
-                                <td class="py-3 px-3 text-center font-bold text-amber-400"
-                                    x-text="formatRupiah(paymentFilteredRecords.reduce((s, r) => s + (Number(r.profitSplit?.pekerja2Daily) || 0), 0))"></td>
-                                <td colspan="2" class="py-3 px-4 text-right font-sans text-xs text-slate-400">
-                                    Lunas: <span class="font-mono font-bold text-emerald-400" x-text="formatRupiah(paymentSummary.totalPaidAll)"></span> •
-                                    Belum: <span class="font-mono font-bold text-rose-400" x-text="formatRupiah(paymentSummary.totalUnpaidAll)"></span>
-                                </td>
+                                <td class="py-3 px-3 text-center font-bold text-white" x-text="formatNumber(historyTotals.mobil)"></td>
+                                <td class="py-3 px-3 text-center font-bold text-white" x-text="formatNumber(historyTotals.ritase)"></td>
+                                <td class="py-3 px-3 text-center font-bold text-amber-400" x-text="formatNumber(historyTotals.volume) + ' m³'"></td>
+                                <td class="py-3 px-3 text-right font-bold text-emerald-400" x-text="formatRupiah(historyTotals.margin)"></td>
+                                <td class="py-3 px-3 text-right font-bold text-emerald-300" x-text="formatRupiah(historyTotals.investor)"></td>
+                                <td class="py-3 px-3 text-right font-bold text-sky-300" x-text="formatRupiah(historyTotals.pekerja1)"></td>
+                                <td class="py-3 px-3 text-right font-bold text-amber-300" x-text="formatRupiah(historyTotals.pekerja2)"></td>
+                                <td class="py-3 px-4"></td>
                             </tr>
                         </tfoot>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- MENU 6: ARSIP BULANAN (Ringkas & Ringan)                  -->
+        <!-- ========================================================= -->
+        <div x-show="activeTab === 'arsip'" class="space-y-5" style="display: none;">
+            <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-lg">
+                <div>
+                    <span class="px-2 py-0.5 rounded bg-violet-500/15 border border-violet-500/30 text-violet-300 text-[11px] font-bold uppercase tracking-wider">
+                        Arsip Bulanan
+                    </span>
+                    <h2 class="text-base sm:text-lg font-bold text-white mt-1">Simpan &amp; Tutup Buku Per Bulan</h2>
+                    <p class="text-xs text-slate-400">
+                        Arsipkan data sebulan ke koleksi terpisah agar <strong>Dashboard</strong> &amp; <strong>Riwayat Data</strong> tetap ringan dan cepat dibuka.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="month"
+                           x-model="archiveTargetMonth"
+                           class="bg-slate-950 border border-slate-700 focus:border-violet-400 rounded-lg px-3 py-1.5 font-mono text-xs text-white focus:outline-none">
+                    <button @click="askArchiveMonth(archiveTargetMonth, false)"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-violet-500/20 hover:bg-violet-500/30 text-violet-200 border border-violet-500/40 transition cursor-pointer">
+                        <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+                        <span>Salin ke Arsip</span>
+                    </button>
+                    <button @click="askArchiveMonth(archiveTargetMonth, true)"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-violet-500 hover:bg-violet-400 text-slate-950 transition cursor-pointer">
+                        <i data-lucide="package-check" class="w-3.5 h-3.5"></i>
+                        <span>Tutup Buku &amp; Bersihkan Aktif</span>
+                    </button>
+                </div>
+            </section>
+
+            <section class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-lg">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-950/70 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                <th class="py-3 px-4">Bulan</th>
+                                <th class="py-3 px-3 text-center">Jumlah Hari</th>
+                                <th class="py-3 px-3 text-center">Mobil / Rit</th>
+                                <th class="py-3 px-3 text-center">Volume (m³)</th>
+                                <th class="py-3 px-3 text-right">Total Margin</th>
+                                <th class="py-3 px-3 text-right text-emerald-400">Investor</th>
+                                <th class="py-3 px-3 text-right text-sky-400">Pekerja 1</th>
+                                <th class="py-3 px-3 text-right text-amber-400">Pekerja 2</th>
+                                <th class="py-3 px-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/80">
+                            <template x-for="arch in monthlyArchives" :key="arch.month">
+                                <tr class="odd:bg-slate-900 even:bg-slate-850/60 hover:bg-slate-800/70 transition-colors">
+                                    <td class="py-3 px-4 whitespace-nowrap">
+                                        <span class="font-mono font-bold text-white block" x-text="formatMonthLabelID(arch.month)"></span>
+                                        <span class="text-[10px] text-slate-500" x-text="'Diarsipkan: ' + formatTimestampID(arch.archivedAt)"></span>
+                                    </td>
+                                    <td class="py-3 px-3 text-center font-mono text-white" x-text="arch.daysCount || 0"></td>
+                                    <td class="py-3 px-3 text-center font-mono text-slate-300"
+                                        x-text="formatNumber(arch.totals?.totalMobil || 0) + ' / ' + formatNumber(arch.totals?.totalRitase || 0)"></td>
+                                    <td class="py-3 px-3 text-center font-mono font-semibold text-amber-400"
+                                        x-text="formatNumber(arch.totals?.totalVolume || 0)"></td>
+                                    <td class="py-3 px-3 text-right font-mono font-bold text-emerald-400"
+                                        x-text="formatRupiah(arch.totals?.grandTotalMargin || 0)"></td>
+                                    <td class="py-3 px-3 text-right font-mono text-xs text-slate-300"
+                                        x-text="formatRupiah(arch.totals?.investor || 0)"></td>
+                                    <td class="py-3 px-3 text-right font-mono text-xs text-slate-300"
+                                        x-text="formatRupiah(arch.totals?.pekerja1 || 0)"></td>
+                                    <td class="py-3 px-3 text-right font-mono text-xs text-slate-300"
+                                        x-text="formatRupiah(arch.totals?.pekerja2 || 0)"></td>
+                                    <td class="py-3 px-4 text-center whitespace-nowrap">
+                                        <div class="inline-flex items-center gap-1.5">
+                                            <button @click="exportArchiveJSON(arch)"
+                                                    class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition cursor-pointer">
+                                                JSON
+                                            </button>
+                                            <button @click="restoreMonthlyArchive(arch)"
+                                                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition cursor-pointer">
+                                                Pulihkan
+                                            </button>
+                                            <button @click="askDeleteArchive(arch.month)"
+                                                    class="p-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800/50 transition cursor-pointer"
+                                                    title="Hapus arsip">
+                                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                            <tr x-show="monthlyArchives.length === 0">
+                                <td colspan="9" class="py-10 text-center text-sm text-slate-500">
+                                    Belum ada arsip bulanan tersimpan. Pilih bulan di atas lalu klik <strong>Salin ke Arsip</strong> atau <strong>Tutup Buku &amp; Bersihkan Aktif</strong>.
+                                </td>
+                            </tr>
+                        </tbody>
                     </table>
                 </div>
             </section>
@@ -2033,6 +1646,7 @@
             user: null,
             unsubscribeRecords: null,
             unsubscribeWorkspace: null,
+            unsubscribeArchives: null,
             lastCallbacks: null,
             photoCache: new Map(),
             resolveFirebaseConfig() {
@@ -2057,6 +1671,7 @@
 
                     if (this.unsubscribeRecords) { this.unsubscribeRecords(); this.unsubscribeRecords = null; }
                     if (this.unsubscribeWorkspace) { this.unsubscribeWorkspace(); this.unsubscribeWorkspace = null; }
+                    if (this.unsubscribeArchives) { this.unsubscribeArchives(); this.unsubscribeArchives = null; }
 
                     const existingApps = getApps();
                     for (const existing of existingApps) {
@@ -2082,6 +1697,7 @@
                         if (cb.onError) cb.onError(errMsg);
                     });
                     this.subscribeWorkspaceDraft(cb.onWorkspaceUpdate);
+                    this.subscribeMonthlyArchives(cb.onArchivesUpdate);
 
                 } catch (err) {
                     const msg = 'Gagal init Firebase: ' + (err.message || err);
@@ -2284,6 +1900,42 @@
                     updatedAt: new Date().toISOString()
                 });
                 return true;
+            },
+
+            subscribeMonthlyArchives(onUpdate) {
+                if (!this.db) return;
+                if (this.unsubscribeArchives) this.unsubscribeArchives();
+
+                const colRef = collection(this.db, 'monthly_archives');
+                this.unsubscribeArchives = onSnapshot(
+                    colRef,
+                    (snapshot) => {
+                        const list = [];
+                        snapshot.forEach((docSnap) => {
+                            list.push({ month: docSnap.id, ...docSnap.data() });
+                        });
+                        list.sort((a, b) => (b.month || '').localeCompare(a.month || ''));
+                        if (onUpdate) onUpdate(list);
+                    },
+                    () => {}
+                );
+            },
+
+            async saveMonthlyArchive(archiveData) {
+                if (!this.db || !archiveData?.month) return false;
+                const docRef = doc(this.db, 'monthly_archives', archiveData.month);
+                await setDoc(docRef, {
+                    ...archiveData,
+                    updatedBy: this.user ? this.user.uid : 'web-client'
+                });
+                return true;
+            },
+
+            async deleteMonthlyArchive(monthStr) {
+                if (!this.db || !monthStr) return false;
+                const docRef = doc(this.db, 'monthly_archives', monthStr);
+                await deleteDoc(docRef);
+                return true;
             }
         };
 
@@ -2313,6 +1965,8 @@
                 rows: [],
                 materials: [],
                 dailyRecords: [],
+                monthlyArchives: [],
+                archiveTargetMonth: '',
                 historyMonthFilter: '',
                 historySearch: '',
                 paymentStatusFilter: 'all',
@@ -2404,11 +2058,11 @@
                             }
                         ],
                         rows: [
-                            { id: 1, materialId: '', plateNumber: '', driverName: '', note: 'Armada 01', photo: '', photos: [], trips: [{ uid: 't-1', materialId: '', index: 8, marginPerIndex: 5000, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 5000 },
-                            { id: 2, materialId: '', plateNumber: '', driverName: '', note: 'Armada 02', photo: '', photos: [], trips: [{ uid: 't-2', materialId: '', index: 8, marginPerIndex: 5000, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 5000 },
-                            { id: 3, materialId: '', plateNumber: '', driverName: '', note: 'Armada 03', photo: '', photos: [], trips: [{ uid: 't-3', materialId: '', index: 8, marginPerIndex: 5000, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 5000 },
-                            { id: 4, materialId: '', plateNumber: '', driverName: '', note: 'Armada 04', photo: '', photos: [], trips: [{ uid: 't-4', materialId: '', index: 8, marginPerIndex: 5000, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 5000 },
-                            { id: 5, materialId: '', plateNumber: '', driverName: '', note: 'Armada 05', photo: '', photos: [], trips: [{ uid: 't-5', materialId: '', index: 8, marginPerIndex: 5000, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 5000 }
+                            { id: 1, materialId: 'mat-pasir', plateNumber: '', driverName: '', note: 'Armada 01', photo: '', photos: [], trips: [{ uid: 't-1', materialId: 'mat-pasir', index: 8, marginPerIndex: 12500, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 12500 },
+                            { id: 2, materialId: 'mat-pasir', plateNumber: '', driverName: '', note: 'Armada 02', photo: '', photos: [], trips: [{ uid: 't-2', materialId: 'mat-pasir', index: 8, marginPerIndex: 12500, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 12500 },
+                            { id: 3, materialId: 'mat-pasir', plateNumber: '', driverName: '', note: 'Armada 03', photo: '', photos: [], trips: [{ uid: 't-3', materialId: 'mat-pasir', index: 8, marginPerIndex: 12500, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 12500 },
+                            { id: 4, materialId: 'mat-pasir', plateNumber: '', driverName: '', note: 'Armada 04', photo: '', photos: [], trips: [{ uid: 't-4', materialId: 'mat-pasir', index: 8, marginPerIndex: 12500, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 12500 },
+                            { id: 5, materialId: 'mat-pasir', plateNumber: '', driverName: '', note: 'Armada 05', photo: '', photos: [], trips: [{ uid: 't-5', materialId: 'mat-pasir', index: 8, marginPerIndex: 12500, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 12500 }
                         ]
                     };
                 },
@@ -2422,7 +2076,7 @@
                     if (Array.isArray(r.trips) && r.trips.length > 0) {
                         trips = r.trips.map((t, tIdx) => {
                             const idxVal = this.parseDecimal(t.index !== undefined ? t.index : r.index);
-                            const matId = t.materialId !== undefined ? t.materialId : (r.materialId || '');
+                            const matId = t.materialId || r.materialId || '';
                             const baseMargin = Number(t.marginPerIndex !== undefined ? t.marginPerIndex : r.marginPerIndex) || 0;
                             const syncedMargin = this.resolveTripMarginFromMaster(matId, idxVal, baseMargin);
                             return {
@@ -2706,7 +2360,8 @@
                     return {
                         paid: Boolean(p && p.paid),
                         paidAt: p?.paidAt || '',
-                        proofPhoto: p?.proofPhoto || ''
+                        proofPhoto: p?.proofPhoto || '',
+                        proofPhotoRef: p?.proofPhotoRef || ''
                     };
                 },
 
@@ -4000,6 +3655,7 @@
                     const def = this.getDefaultData();
                     this.activeDate = this.getTodayLocalISO();
                     this.calendarMonth = this.activeDate.slice(0, 7);
+                    this.archiveTargetMonth = this.activeDate.slice(0, 7);
                     this.workingDays = def.workingDays;
                     this.splitLabels = JSON.parse(JSON.stringify(def.splitLabels));
                     this.materials = JSON.parse(JSON.stringify(def.materials));
@@ -4019,6 +3675,10 @@
                                 this.$nextTick(() => {
                                     if (window.lucide) lucide.createIcons();
                                 });
+                            },
+                            onArchivesUpdate: (list) => {
+                                this.monthlyArchives = Array.isArray(list) ? list : [];
+                                this.scheduleLucideRefresh();
                             },
                             onWorkspaceUpdate: async (draft) => {
                                 if (!draft || this.isApplyingRemoteWorkspace) return;
@@ -4247,6 +3907,26 @@
                     return Array.isArray(group) && group.length > 1;
                 },
 
+                harmonizeSingleRowMaterial(row) {
+                    if (!row) return;
+                    const trips = this.getRowTrips(row);
+                    if (trips.length <= 1) return;
+
+                    // Cari material pertama yang sudah dipilih (bukan Manual/kosong)
+                    const chosenMatId = trips.find(t => Boolean(t.materialId))?.materialId || '';
+                    if (!chosenMatId) return;
+
+                    const mat = this.materials.find(m => m.id === chosenMatId);
+                    trips.forEach(t => {
+                        if (!t.materialId) {
+                            t.materialId = chosenMatId;
+                            if (mat) {
+                                t.marginPerIndex = this.computeRowMarginFromMaterial(mat, t.index);
+                            }
+                        }
+                    });
+                },
+
                 parseDecimal(val) {
                     if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
                     if (val === null || val === undefined) return 0;
@@ -4298,6 +3978,163 @@
                     const m = parseInt(parts[1], 10) - 1;
                     const d = parseInt(parts[2], 10);
                     return `${String(d).padStart(2, '0')} ${months[m] || parts[1]} ${y}`;
+                },
+
+                formatMonthLabelID(monthStr) {
+                    if (!monthStr) return '-';
+                    const parts = String(monthStr).split('-');
+                    if (parts.length !== 2) return monthStr;
+                    const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+                    const y = parseInt(parts[0], 10);
+                    const m = parseInt(parts[1], 10) - 1;
+                    return `${months[m] || parts[1]} ${y}`;
+                },
+
+                askArchiveMonth(monthStr, removeFromActive = false) {
+                    if (!monthStr) {
+                        this.showToast('Pilih bulan terlebih dahulu', 'info');
+                        return;
+                    }
+                    const targetRecords = this.dailyRecords.filter(r => (r.date || '').startsWith(monthStr));
+                    if (targetRecords.length === 0) {
+                        this.showToast(`Tidak ada data aktif pada bulan ${this.formatMonthLabelID(monthStr)}`, 'info');
+                        return;
+                    }
+                    this.confirmModal = {
+                        show: true,
+                        title: removeFromActive ? 'Tutup Buku & Bersihkan Aktif?' : 'Salin Data ke Arsip Bulanan?',
+                        message: removeFromActive
+                            ? `${targetRecords.length} hari pada bulan ${this.formatMonthLabelID(monthStr)} akan disimpan ke Arsip Bulanan lalu dibersihkan dari daftar aktif agar aplikasi tetap ringan.`
+                            : `${targetRecords.length} hari pada bulan ${this.formatMonthLabelID(monthStr)} akan disalin ke Arsip Bulanan tanpa menghapus data aktif.`,
+                        onConfirm: () => this.archiveMonthRecords(monthStr, removeFromActive)
+                    };
+                },
+
+                async archiveMonthRecords(monthStr, removeFromActive = false) {
+                    const targetRecords = this.dailyRecords.filter(r => (r.date || '').startsWith(monthStr));
+                    if (targetRecords.length === 0) return;
+
+                    const totals = targetRecords.reduce((acc, rec) => {
+                        acc.totalMobil += Number(rec.totals?.totalMobil) || 0;
+                        acc.totalRitase += this.parseDecimal(rec.totals?.totalRitase);
+                        acc.totalVolume += this.parseDecimal(rec.totals?.totalVolume);
+                        acc.grandTotalMargin += Number(rec.totals?.grandTotalMargin) || 0;
+                        acc.investor += Number(rec.profitSplit?.investorDaily) || 0;
+                        acc.pekerja1 += Number(rec.profitSplit?.pekerja1Daily) || 0;
+                        acc.pekerja2 += Number(rec.profitSplit?.pekerja2Daily) || 0;
+                        return acc;
+                    }, { totalMobil: 0, totalRitase: 0, totalVolume: 0, grandTotalMargin: 0, investor: 0, pekerja1: 0, pekerja2: 0 });
+
+                    // Buang base64 foto dari dokumen arsip bulanan agar tetap jauh di bawah batas 1MB Firestore
+                    const slimRecords = JSON.parse(JSON.stringify(targetRecords)).map(rec => {
+                        if (Array.isArray(rec.rows)) {
+                            rec.rows.forEach(r => {
+                                r.photo = '';
+                                r.photos = [];
+                                if (Array.isArray(r.trips)) {
+                                    r.trips.forEach(t => { t.photo = ''; });
+                                }
+                            });
+                        }
+                        if (rec.payments?.investor) {
+                            rec.payments.investor.proofPhoto = '';
+                        }
+                        return rec;
+                    });
+
+                    const archiveDoc = {
+                        month: monthStr,
+                        daysCount: slimRecords.length,
+                        totals,
+                        records: slimRecords,
+                        archivedAt: new Date().toISOString()
+                    };
+
+                    const idx = this.monthlyArchives.findIndex(a => a.month === monthStr);
+                    if (idx >= 0) {
+                        this.monthlyArchives.splice(idx, 1, archiveDoc);
+                    } else {
+                        this.monthlyArchives.unshift(archiveDoc);
+                        this.monthlyArchives.sort((a, b) => (b.month || '').localeCompare(a.month || ''));
+                    }
+
+                    if (window.FirebaseBridge && this.cloudStatus === 'connected') {
+                        try {
+                            await window.FirebaseBridge.saveMonthlyArchive(archiveDoc);
+                            if (removeFromActive) {
+                                for (const rec of targetRecords) {
+                                    await window.FirebaseBridge.deleteDailyRecord(rec.date);
+                                }
+                            }
+                        } catch (err) {
+                            this.showToast('Gagal menyimpan arsip ke Cloud: ' + err.message, 'info');
+                            return;
+                        }
+                    }
+
+                    if (removeFromActive) {
+                        this.dailyRecords = this.dailyRecords.filter(r => !(r.date || '').startsWith(monthStr));
+                    }
+
+                    this.showToast(`Arsip bulan ${this.formatMonthLabelID(monthStr)} berhasil disimpan`);
+                },
+
+                async restoreMonthlyArchive(arch) {
+                    if (!arch || !Array.isArray(arch.records)) return;
+                    const records = JSON.parse(JSON.stringify(arch.records));
+                    records.forEach(rec => {
+                        const existingIdx = this.dailyRecords.findIndex(r => r.date === rec.date);
+                        if (existingIdx >= 0) {
+                            this.dailyRecords.splice(existingIdx, 1, rec);
+                        } else {
+                            this.dailyRecords.push(rec);
+                        }
+                    });
+                    this.dailyRecords.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+                    if (window.FirebaseBridge && this.cloudStatus === 'connected') {
+                        try {
+                            for (const rec of records) {
+                                await window.FirebaseBridge.saveDailyRecord(rec);
+                            }
+                        } catch (err) {
+                            this.showToast('Gagal memulihkan ke Cloud: ' + err.message, 'info');
+                        }
+                    }
+                    this.showToast(`${records.length} hari bulan ${this.formatMonthLabelID(arch.month)} dipulihkan ke Riwayat Data`);
+                },
+
+                askDeleteArchive(monthStr) {
+                    this.confirmModal = {
+                        show: true,
+                        title: 'Hapus Arsip Bulanan?',
+                        message: `Arsip bulan ${this.formatMonthLabelID(monthStr)} akan dihapus permanen dari Cloud.`,
+                        onConfirm: async () => {
+                            this.monthlyArchives = this.monthlyArchives.filter(a => a.month !== monthStr);
+                            if (window.FirebaseBridge && this.cloudStatus === 'connected') {
+                                try {
+                                    await window.FirebaseBridge.deleteMonthlyArchive(monthStr);
+                                } catch (err) {
+                                    this.showToast('Gagal menghapus arsip di Cloud: ' + err.message, 'info');
+                                }
+                            }
+                            this.showToast(`Arsip ${this.formatMonthLabelID(monthStr)} dihapus`, 'info');
+                        }
+                    };
+                },
+
+                exportArchiveJSON(arch) {
+                    if (!arch) return;
+                    const blob = new Blob([JSON.stringify(arch, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.setAttribute('href', url);
+                    link.setAttribute('download', `Arsip_Bulanan_${arch.month}.json`);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(url);
+                    this.showToast(`Arsip ${this.formatMonthLabelID(arch.month)} diunduh (JSON)`);
                 },
 
                 formatTimestampID(isoStr) {
