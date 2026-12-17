@@ -1089,6 +1089,12 @@
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                         <span>Tambah Armada</span>
                     </button>
+                    <button type="button"
+                            @click="openDriverModal()"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition cursor-pointer">
+                        <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                        <span>Kelola Supir</span>
+                    </button>
                     <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 cursor-pointer transition">
                         <i data-lucide="images" class="w-3.5 h-3.5"></i>
                         <span>Upload Banyak Foto Sekaligus</span>
@@ -1130,12 +1136,25 @@
                                                @blur="onArmadaIdentityBlur(row)"
                                                placeholder="No. Plat (B 1234 XY)"
                                                class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 font-mono text-xs uppercase text-amber-300 placeholder-slate-500 focus:outline-none">
-                                        <input type="text"
-                                               x-model="row.driverName"
-                                               @input="saveState()"
-                                               @blur="onArmadaIdentityBlur(row)"
-                                               placeholder="Nama Supir..."
-                                               class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none">
+                                        <div class="flex items-center gap-1.5">
+                                            <select x-model="row.driverName"
+                                                    @change="onArmadaIdentityBlur(row); saveState()"
+                                                    class="flex-1 min-w-0 bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none">
+                                                <option value="">-- Pilih Supir --</option>
+                                                <template x-for="drv in driverList" :key="drv">
+                                                    <option :value="drv" x-text="drv"></option>
+                                                </template>
+                                                <template x-if="row.driverName && !driverList.includes(row.driverName)">
+                                                    <option :value="row.driverName" x-text="row.driverName + ' (Lama)'"></option>
+                                                </template>
+                                            </select>
+                                            <button type="button"
+                                                    @click="openDriverModal()"
+                                                    title="Kelola Daftar Supir (Tambah / Edit / Hapus)"
+                                                    class="p-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition shrink-0 cursor-pointer">
+                                                <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                        </div>
                                         <input type="text"
                                                x-model="row.note"
                                                @input="saveState()"
@@ -1757,6 +1776,98 @@
             </section>
         </div>
 
+        <!-- Modal Kelola Daftar Nama Supir -->
+        <div x-show="driverModal.show"
+             x-cloak
+             class="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm no-print"
+             style="display: none;">
+            <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-md w-full p-5 shadow-2xl space-y-4"
+                 @click.away="driverModal.show = false">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i data-lucide="users" class="w-4 h-4 text-sky-400"></i>
+                        <span>Kelola Daftar Nama Supir</span>
+                    </h3>
+                    <button @click="driverModal.show = false"
+                            class="p-1 rounded bg-slate-800 text-slate-400 hover:text-white cursor-pointer">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Form Tambah Supir Baru -->
+                <div class="flex items-center gap-2">
+                    <input type="text"
+                           x-model="driverModal.newName"
+                           @keydown.enter.prevent="addDriver()"
+                           placeholder="Ketik nama supir baru..."
+                           class="flex-1 bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none">
+                    <button type="button"
+                            @click="addDriver()"
+                            class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shrink-0 cursor-pointer">
+                        + Tambah
+                    </button>
+                </div>
+
+                <!-- List Supir (Edit & Hapus) -->
+                <div class="max-h-64 overflow-y-auto space-y-2 pr-1">
+                    <template x-for="(drv, idx) in driverList" :key="idx">
+                        <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2">
+                            <template x-if="driverModal.editingIdx !== idx">
+                                <div class="flex-1 flex items-center justify-between gap-2">
+                                    <span class="text-xs font-medium text-white" x-text="drv"></span>
+                                    <div class="flex items-center gap-1">
+                                        <button type="button"
+                                                @click="startEditDriver(idx)"
+                                                class="p-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 cursor-pointer"
+                                                title="Edit nama">
+                                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                        <button type="button"
+                                                @click="deleteDriver(idx)"
+                                                class="p-1 rounded bg-rose-950/70 hover:bg-rose-900 text-rose-300 cursor-pointer"
+                                                title="Hapus nama">
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+
+                            <template x-if="driverModal.editingIdx === idx">
+                                <div class="flex-1 flex items-center gap-1.5">
+                                    <input type="text"
+                                           x-model="driverModal.editingName"
+                                           @keydown.enter.prevent="saveEditDriver()"
+                                           class="flex-1 bg-slate-900 border border-amber-400 rounded-lg px-2 py-1 text-xs text-white focus:outline-none">
+                                    <button type="button"
+                                            @click="saveEditDriver()"
+                                            class="px-2 py-1 rounded bg-emerald-500 text-slate-950 text-[11px] font-semibold cursor-pointer">
+                                        Simpan
+                                    </button>
+                                    <button type="button"
+                                            @click="driverModal.editingIdx = -1"
+                                            class="px-2 py-1 rounded bg-slate-800 text-slate-300 text-[11px] cursor-pointer">
+                                        Batal
+                                    </button>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+
+                    <p x-show="driverList.length === 0" class="text-center text-xs text-slate-500 py-4">
+                        Belum ada nama supir. Tambahkan di atas.
+                    </p>
+                </div>
+
+                <div class="flex justify-end pt-2 border-t border-slate-800">
+                    <button type="button"
+                            @click="driverModal.show = false"
+                            class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white cursor-pointer">
+                        Selesai
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- Firebase Config Modal (Inside x-data scope) -->
         <div x-show="firebaseModal.show"
              class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm no-print"
@@ -1997,7 +2108,6 @@
                 if (!this.db) return false;
                 const payload = JSON.parse(JSON.stringify(snapshotData));
 
-                // Simpan setiap foto ke koleksi terpisah 'trip_photos' agar dokumen utama tidak melebihi batas 1MB Firestore
                 if (Array.isArray(payload.rows)) {
                     for (const row of payload.rows) {
                         row.photo = '';
@@ -2020,7 +2130,6 @@
                     }
                 }
 
-                // Pastikan bukti bayar investor juga tidak membebani dokumen jika terlalu besar
                 if (payload.payments?.investor?.proofPhoto && payload.payments.investor.proofPhoto.startsWith('data:image')) {
                     const proofId = payload.payments.investor.proofPhotoRef || `proof_${payload.date}`;
                     this.photoCache.set(proofId, payload.payments.investor.proofPhoto);
@@ -2141,6 +2250,13 @@
                     pekerja2: 'Pekerja 2 (50% Pekerja)'
                 },
                 rows: [],
+                driverList: ['Darman'],
+                driverModal: {
+                    show: false,
+                    newName: '',
+                    editingIdx: -1,
+                    editingName: ''
+                },
                 materials: [],
                 dailyRecords: [],
                 monthlyArchives: [],
@@ -2203,6 +2319,73 @@
                     });
                 },
 
+                openDriverModal() {
+                    this.driverModal = {
+                        show: true,
+                        newName: '',
+                        editingIdx: -1,
+                        editingName: ''
+                    };
+                    this.$nextTick(() => {
+                        if (window.lucide) lucide.createIcons();
+                    });
+                },
+
+                addDriver() {
+                    const name = String(this.driverModal.newName || '').trim();
+                    if (!name) return;
+                    if (this.driverList.some(d => d.toLowerCase() === name.toLowerCase())) {
+                        this.showToast(`Supir "${name}" sudah ada di daftar`, 'info');
+                        return;
+                    }
+                    this.driverList.push(name);
+                    this.driverModal.newName = '';
+                    this.saveState();
+                    this.$nextTick(() => {
+                        if (window.lucide) lucide.createIcons();
+                    });
+                    this.showToast(`Supir "${name}" ditambahkan`);
+                },
+
+                startEditDriver(idx) {
+                    this.driverModal.editingIdx = idx;
+                    this.driverModal.editingName = this.driverList[idx] || '';
+                    this.$nextTick(() => {
+                        if (window.lucide) lucide.createIcons();
+                    });
+                },
+
+                saveEditDriver() {
+                    const idx = this.driverModal.editingIdx;
+                    const newName = String(this.driverModal.editingName || '').trim();
+                    if (idx < 0 || !newName) return;
+
+                    const oldName = this.driverList[idx];
+                    this.driverList.splice(idx, 1, newName);
+
+                    this.rows.forEach(r => {
+                        if (r.driverName === oldName) r.driverName = newName;
+                    });
+
+                    this.driverModal.editingIdx = -1;
+                    this.driverModal.editingName = '';
+                    this.saveState();
+                    this.$nextTick(() => {
+                        if (window.lucide) lucide.createIcons();
+                    });
+                    this.showToast(`Nama supir diperbarui ke "${newName}"`);
+                },
+
+                deleteDriver(idx) {
+                    const removed = this.driverList[idx];
+                    this.driverList.splice(idx, 1);
+                    this.saveState();
+                    this.$nextTick(() => {
+                        if (window.lucide) lucide.createIcons();
+                    });
+                    this.showToast(`Supir "${removed}" dihapus dari daftar`, 'info');
+                },
+
                 getTodayLocalISO() {
                     const now = new Date();
                     const year = now.getFullYear();
@@ -2236,11 +2419,11 @@
                             }
                         ],
                         rows: [
-                            { id: 1, materialId: 'mat-pasir', plateNumber: '', driverName: '', note: 'Armada 01', photo: '', photos: [], trips: [{ uid: 't-1', materialId: 'mat-pasir', index: 8, marginPerIndex: 12500, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 12500 },
-                            { id: 2, materialId: 'mat-pasir', plateNumber: '', driverName: '', note: 'Armada 02', photo: '', photos: [], trips: [{ uid: 't-2', materialId: 'mat-pasir', index: 8, marginPerIndex: 12500, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 12500 },
-                            { id: 3, materialId: 'mat-pasir', plateNumber: '', driverName: '', note: 'Armada 03', photo: '', photos: [], trips: [{ uid: 't-3', materialId: 'mat-pasir', index: 8, marginPerIndex: 12500, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 12500 },
-                            { id: 4, materialId: 'mat-pasir', plateNumber: '', driverName: '', note: 'Armada 04', photo: '', photos: [], trips: [{ uid: 't-4', materialId: 'mat-pasir', index: 8, marginPerIndex: 12500, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 12500 },
-                            { id: 5, materialId: 'mat-pasir', plateNumber: '', driverName: '', note: 'Armada 05', photo: '', photos: [], trips: [{ uid: 't-5', materialId: 'mat-pasir', index: 8, marginPerIndex: 12500, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 12500 }
+                            { id: 1, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 01', photo: '', photos: [], trips: [{ uid: 't-1', materialId: 'mat-limestone', index: 8, marginPerIndex: 0, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 0 },
+                            { id: 2, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 02', photo: '', photos: [], trips: [{ uid: 't-2', materialId: 'mat-limestone', index: 8, marginPerIndex: 0, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 0 },
+                            { id: 3, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 03', photo: '', photos: [], trips: [{ uid: 't-3', materialId: 'mat-limestone', index: 8, marginPerIndex: 0, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 0 },
+                            { id: 4, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 04', photo: '', photos: [], trips: [{ uid: 't-4', materialId: 'mat-limestone', index: 8, marginPerIndex: 0, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 0 },
+                            { id: 5, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 05', photo: '', photos: [], trips: [{ uid: 't-5', materialId: 'mat-limestone', index: 8, marginPerIndex: 0, photo: '' }], mobil: 1, rit: 1, index: 8, marginPerIndex: 0 }
                         ]
                     };
                 },
@@ -2345,7 +2528,7 @@
                     if (!row) return;
                     const trips = this.getRowTrips(row);
                     const lastTrip = trips[trips.length - 1] || {
-                        materialId: row.materialId || 'mat-pasir',
+                        materialId: row.materialId || 'mat-limestone',
                         index: 8,
                         marginPerIndex: 5000
                     };
@@ -2389,7 +2572,6 @@
                     this.showToast('Foto surat jalan dihapus', 'info');
                 },
 
-                // Upload foto langsung untuk Rit tertentu pada armada
                 async handleTripPhotoUpload(event, rowIdx, tripIdx) {
                     const file = event.target.files?.[0];
                     if (!file) return;
@@ -2416,7 +2598,6 @@
                     }
                 },
 
-                // Single or multiple photo upload directly on a vehicle row (each photo = 1 trip slot)
                 async handlePhotoUpload(event, rowIdx) {
                     const files = Array.from(event.target.files || []);
                     if (files.length === 0) return;
@@ -2433,7 +2614,7 @@
                                 trips[emptySlotIdx].photo = result.dataUrl;
                             } else {
                                 const lastTrip = trips[trips.length - 1] || {
-                                    materialId: row.materialId || 'mat-pasir',
+                                    materialId: row.materialId || 'mat-limestone',
                                     index: 8,
                                     marginPerIndex: 5000
                                 };
@@ -2861,32 +3042,24 @@
                         return mat.customBgPhoto;
                     }
                     const name = String(mat?.name || '').toLowerCase();
-                    // Foto fotografi asli yang akurat sesuai jenis material tambang & konstruksi
                     if (name.includes('pasir') || name.includes('sand')) {
-                        // Tumpukan / hamparan pasir tambang asli
                         return 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80';
                     }
                     if (name.includes('lime') || name.includes('limb') || name.includes('kapur')) {
-                        // Tebing & bongkahan batu kapur putih (Limestone quarry)
                         return 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=900&q=80';
                     }
                     if (name.includes('split') || name.includes('screening') || name.includes('pecah')) {
-                        // Tumpukan batu split / batu pecah abu-abu konstruksi
                         return 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=900&q=80';
                     }
                     if (name.includes('sirtu') || name.includes('kerikil') || name.includes('gravel') || name.includes('base')) {
-                        // Hamparan kerikil / sirtu / agregat
                         return 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=900&q=80';
                     }
                     if (name.includes('tanah') || name.includes('urug') || name.includes('soil')) {
-                        // Galian tanah urug merah / cokelat
                         return 'https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=900&q=80';
                     }
                     if (name.includes('batu') || name.includes('boulder') || name.includes('kali') || name.includes('belah')) {
-                        // Bongkahan batu kali / batu boulder besar
                         return 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=900&q=80';
                     }
-                    // Default foto area tambang / stockpile material konstruksi
                     return 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=900&q=80';
                 },
 
@@ -2975,7 +3148,6 @@
                     this.imagePreviewModal.panY = t.clientY - this.imagePreviewModal.dragStartY;
                 },
 
-                // Batch Multi-Photo Upload Modal Handlers
                 async handleBatchPhotoFiles(event) {
                     const inputEl = event?.target;
                     const files = Array.from(inputEl?.files || []);
@@ -3047,7 +3219,7 @@
                             const newNum = updatedRows.length + 1;
                             const newRow = this.normalizeRow({
                                 id: Date.now() + idx + Math.random(),
-                                materialId: 'mat-pasir',
+                                materialId: 'mat-limestone',
                                 plateNumber: (item.newPlate || '').toUpperCase(),
                                 driverName: item.newDriver || '',
                                 note: item.newNote || ('Armada ' + String(newNum).padStart(2, '0')),
@@ -3057,7 +3229,7 @@
                                 marginPerIndex: 5000,
                                 trips: [{
                                     uid: 'tr-' + Date.now() + '-' + idx + '-' + Math.random(),
-                                    materialId: 'mat-pasir',
+                                    materialId: 'mat-limestone',
                                     index: 8,
                                     marginPerIndex: 5000,
                                     photo: item.dataUrl
@@ -3171,7 +3343,6 @@
 
                     if (hasDuplicate) {
                         const label = targetRow.driverName || targetRow.plateNumber;
-                        // Jalankan setelah focus berpindah penuh agar tidak menahan thread input/blur
                         requestAnimationFrame(() => {
                             this.mergeDuplicateArmadaRows(false);
                             this.showToast(`Supir / Armada "${label}" otomatis digabung menjadi 1 armada`);
@@ -3379,7 +3550,7 @@
                     const lastRow = this.rows[this.rows.length - 1];
                     this.rows.push(this.normalizeRow({
                         id: Date.now() + Math.random(),
-                        materialId: lastRow ? lastRow.materialId : 'mat-pasir',
+                        materialId: lastRow ? lastRow.materialId : 'mat-limestone',
                         plateNumber: '',
                         driverName: '',
                         note: 'Armada ' + String(nextNum).padStart(2, '0'),
@@ -3540,7 +3711,6 @@
                     const mat = this.materials.find(m => m.id === trip.materialId);
                     if (mat) {
                         trip.marginPerIndex = this.computeRowMarginFromMaterial(mat, trip.index);
-                        // Jika Rit lain dalam 1 armada masih kosong (Manual), otomatis ikuti material yang baru dipilih
                         const trips = this.getRowTrips(row);
                         for (let i = 0; i < trips.length; i++) {
                             const other = trips[i];
@@ -3772,7 +3942,6 @@
                     if (this.workspaceSyncTimer) {
                         clearTimeout(this.workspaceSyncTimer);
                     }
-                    // Debounce lebih longgar (1.8 detik) dan kirim tanpa blocking main thread saat mengetik
                     this.workspaceSyncTimer = setTimeout(() => {
                         if (window.FirebaseBridge && this.cloudStatus === 'connected') {
                             const draftSnapshot = {
@@ -3781,6 +3950,7 @@
                                 workingDays: this.workingDays,
                                 splitLabels: this.splitLabels,
                                 materials: this.materials,
+                                driverList: this.driverList,
                                 rows: this.rows
                             };
                             window.FirebaseBridge.saveWorkspaceDraft(draftSnapshot).catch(() => {});
@@ -3860,7 +4030,6 @@
                             },
                             onWorkspaceUpdate: async (draft) => {
                                 if (!draft || this.isApplyingRemoteWorkspace) return;
-                                // Abaikan echo snapshot dari klien sendiri agar tidak menimpa/merender ulang saat user sedang mengetik
                                 if (this.workspaceSyncTimer) return;
                                 const activeTag = document.activeElement?.tagName;
                                 if (activeTag === 'INPUT' || activeTag === 'SELECT' || activeTag === 'TEXTAREA') return;
@@ -3873,6 +4042,7 @@
                                     }
                                     if (hydratedDraft.workingDays) this.workingDays = hydratedDraft.workingDays;
                                     if (hydratedDraft.splitLabels) this.splitLabels = hydratedDraft.splitLabels;
+                                    if (Array.isArray(hydratedDraft.driverList)) this.driverList = hydratedDraft.driverList;
                                     if (Array.isArray(hydratedDraft.materials) && hydratedDraft.materials.length > 0) {
                                         const mergedDraftMats = JSON.parse(JSON.stringify(this.materials));
                                         hydratedDraft.materials.forEach(dMat => {
@@ -4090,7 +4260,6 @@
                     const trips = this.getRowTrips(row);
                     if (trips.length <= 1) return;
 
-                    // Cari material pertama yang sudah dipilih (bukan Manual/kosong)
                     const chosenMatId = trips.find(t => Boolean(t.materialId))?.materialId || '';
                     if (!chosenMatId) return;
 
@@ -4203,7 +4372,6 @@
                         return acc;
                     }, { totalMobil: 0, totalRitase: 0, totalVolume: 0, grandTotalMargin: 0, investor: 0, pekerja1: 0, pekerja2: 0 });
 
-                    // Buang base64 foto dari dokumen arsip bulanan agar tetap jauh di bawah batas 1MB Firestore
                     const slimRecords = JSON.parse(JSON.stringify(targetRecords)).map(rec => {
                         if (Array.isArray(rec.rows)) {
                             rec.rows.forEach(r => {
@@ -4408,16 +4576,32 @@
 
                 async printActiveReport() {
                     const filledCurrent = this.filterFilledRowsForPrint(this.rows);
-                    if (filledCurrent.length === 0) {
+                    if (filledCurrent.length === 0 && this.dailyRecords.length > 0) {
                         const savedForDate = this.dailyRecords.find(r => r.date === this.activeDate) || this.dailyRecords[0];
                         if (savedForDate) {
                             await this.printSavedRecord(savedForDate);
                             return;
                         }
                     }
-                    this.printSnapshot = null;
+
+                    let totalRitase = 0;
+                    let totalVolume = 0;
+                    filledCurrent.forEach(r => {
+                        totalRitase += this.calcRowTotalRit(r);
+                        totalVolume += this.calcRowTotalIndex(r, this.materials);
+                    });
+
+                    this.printSnapshot = {
+                        date: this.activeDate || this.getTodayLocalISO(),
+                        dailyNote: this.dailyNote,
+                        materials: JSON.parse(JSON.stringify(this.materials)),
+                        rows: JSON.parse(JSON.stringify(filledCurrent)),
+                        totals: { totalRitase, totalVolume }
+                    };
+
                     this.$nextTick(() => {
                         window.print();
+                        setTimeout(() => { this.printSnapshot = null; }, 1000);
                     });
                 },
 
@@ -4429,62 +4613,50 @@
                             hydrated = await window.FirebaseBridge.hydrateRecordPhotos(hydrated);
                         } catch (e) {}
                     }
-                    const printableRows = this.filterFilledRowsForPrint(hydrated.rows || []);
+                    const filledRows = this.filterFilledRowsForPrint(hydrated.rows || []);
                     let totalRitase = 0;
                     let totalVolume = 0;
-                    printableRows.forEach(r => {
+                    filledRows.forEach(r => {
                         totalRitase += this.calcRowTotalRit(r);
                         totalVolume += this.calcRowTotalIndex(r, hydrated.materials || this.materials);
                     });
-                    this.printSnapshot = {
-                        date: hydrated.date,
-                        dailyNote: hydrated.dailyNote || '',
-                        materials: hydrated.materials || this.materials,
-                        rows: printableRows,
-                        totals: {
-                            totalRitase,
-                            totalVolume
-                        }
+                    hydrated.rows = filledRows;
+                    hydrated.totals = {
+                        ...(hydrated.totals || {}),
+                        totalRitase,
+                        totalVolume
                     };
+                    this.printSnapshot = hydrated;
                     this.$nextTick(() => {
                         window.print();
-                        setTimeout(() => {
-                            this.printSnapshot = null;
-                        }, 500);
+                        setTimeout(() => { this.printSnapshot = null; }, 1000);
                     });
                 },
 
                 exportCSV() {
-                    const headers = [
-                        'No',
-                        'No. Plat',
-                        'Nama Supir',
-                        'Armada / Catatan',
-                        'Mobil',
-                        'Total Rit',
-                        'Total Index (m3)',
-                        'Total Margin (Rp)'
-                    ];
+                    const headers = ['Tanggal', 'No', 'No. Plat', 'Nama Supir', 'Keterangan', 'Material', 'Jumlah Mobil', 'Total Rit', 'Total Index (m3)', 'Total Margin (Rp)'];
                     const csvRows = [headers.join(';')];
-                    this.rows.forEach((r, idx) => {
+                    this.rows.forEach((r, i) => {
+                        const matName = this.getMaterialNameFromList(this.materials, r.materialId);
                         csvRows.push([
-                            idx + 1,
-                            `"${(r.plateNumber || '-').replace(/"/g, '""')}"`,
-                            `"${(r.driverName || '-').replace(/"/g, '""')}"`,
+                            `"${this.activeDate}"`,
+                            i + 1,
+                            `"${r.plateNumber || '-'}"`,
+                            `"${r.driverName || '-'}"`,
                             `"${(r.note || '-').replace(/"/g, '""')}"`,
-                            Number(r.mobil) || 1,
+                            `"${matName}"`,
+                            r.mobil || 1,
                             this.calcRowTotalRit(r),
                             this.calcRowTotalIndex(r),
                             Math.round(this.calcRowTotal(r))
                         ].join(';'));
                     });
-
                     const csvString = '\uFEFF' + csvRows.join('\n');
                     const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
                     const url = URL.createObjectURL(blob);
                     const link = document.createElement('a');
                     link.setAttribute('href', url);
-                    link.setAttribute('download', `Operasional_Angkutan_${this.activeDate || this.getTodayLocalISO()}.csv`);
+                    link.setAttribute('download', `Laporan_Operasional_${this.activeDate}.csv`);
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);
@@ -4493,17 +4665,7 @@
                 },
 
                 exportHistoryCSV() {
-                    const headers = [
-                        'Tanggal',
-                        'Catatan Proyek',
-                        'Mobil',
-                        'Ritase',
-                        'Volume (m3)',
-                        'Total Margin (Rp)',
-                        'Investor (Rp)',
-                        'Pekerja 1 (Rp)',
-                        'Pekerja 2 (Rp)'
-                    ];
+                    const headers = ['Tanggal', 'Catatan', 'Total Mobil', 'Total Rit', 'Total Volume (m3)', 'Total Margin (Rp)', 'Investor (Rp)', 'Pekerja 1 (Rp)', 'Pekerja 2 (Rp)'];
                     const csvRows = [headers.join(';')];
                     this.filteredDailyRecords.forEach(rec => {
                         csvRows.push([
@@ -4518,33 +4680,34 @@
                             Math.round(rec.profitSplit?.pekerja2Daily || 0)
                         ].join(';'));
                     });
-
                     const csvString = '\uFEFF' + csvRows.join('\n');
                     const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
                     const url = URL.createObjectURL(blob);
                     const link = document.createElement('a');
                     link.setAttribute('href', url);
-                    link.setAttribute('download', `Riwayat_Operasional_${this.historyMonthFilter || this.getTodayLocalISO()}.csv`);
+                    link.setAttribute('download', `Riwayat_Operasional_${this.historyMonthFilter || 'Semua'}.csv`);
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);
                     URL.revokeObjectURL(url);
-                    this.showToast('Rekap Riwayat CSV diunduh');
+                    this.showToast('Riwayat CSV berhasil diunduh');
                 },
 
                 exportBackupJSON() {
-                    const backup = {
+                    const payload = {
                         exportedAt: new Date().toISOString(),
                         workingDays: this.workingDays,
                         splitLabels: this.splitLabels,
                         materials: this.materials,
-                        dailyRecords: this.dailyRecords
+                        driverList: this.driverList,
+                        dailyRecords: this.dailyRecords,
+                        monthlyArchives: this.monthlyArchives
                     };
-                    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+                    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
                     const url = URL.createObjectURL(blob);
                     const link = document.createElement('a');
                     link.setAttribute('href', url);
-                    link.setAttribute('download', `Backup_Angkutan_${this.getTodayLocalISO()}.json`);
+                    link.setAttribute('download', `Backup_Kalkulator_Angkutan_${this.getTodayLocalISO()}.json`);
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);
@@ -4558,10 +4721,9 @@
                     const reader = new FileReader();
                     reader.onload = async (e) => {
                         try {
-                            const data = JSON.parse(e.target.result);
+                            const data = JSON.parse(e.target.result || '{}');
                             if (Array.isArray(data.materials)) this.materials = data.materials;
-                            if (data.splitLabels) this.splitLabels = data.splitLabels;
-                            if (data.workingDays) this.workingDays = data.workingDays;
+                            if (Array.isArray(data.driverList)) this.driverList = data.driverList;
                             if (Array.isArray(data.dailyRecords)) {
                                 this.dailyRecords = data.dailyRecords;
                                 if (window.FirebaseBridge && this.cloudStatus === 'connected') {
@@ -4570,10 +4732,13 @@
                                     }
                                 }
                             }
+                            if (Array.isArray(data.monthlyArchives)) {
+                                this.monthlyArchives = data.monthlyArchives;
+                            }
                             this.saveState();
                             this.showToast('Data backup JSON berhasil dipulihkan');
                         } catch (err) {
-                            this.showToast('File JSON tidak valid: ' + err.message, 'info');
+                            this.showToast('Gagal membaca file JSON: ' + err.message, 'info');
                         } finally {
                             event.target.value = '';
                         }
