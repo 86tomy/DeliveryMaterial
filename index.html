@@ -1179,7 +1179,7 @@
                                                     <input type="text"
                                                            inputmode="decimal"
                                                            :value="trip.indexText !== undefined ? trip.indexText : (trip.index ? String(trip.index) : '')" placeholder="0"
-                                                           @input="trip.indexText = $event.target.value"
+                                                           @input="trip.indexText = $event.target.value; trip.index = parseDecimal($event.target.value); if (trip.materialId) { const _m = materials.find(m => m.id === trip.materialId); if (_m) trip.marginPerIndex = computeRowMarginFromMaterial(_m, trip.index); } syncRowSummaryFromTrips(row); saveState()"
                                                            @blur="commitTripDecimalField(row, trip, 'index', $event.target)"
                                                            @keydown.enter="$event.target.blur()"
                                                            class="w-14 bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-lg px-1.5 py-1.5 font-mono text-xs text-amber-300 text-center focus:outline-none">
@@ -2421,11 +2421,11 @@
                             }
                         ],
                         rows: [
-                            { id: 1, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 01', photo: '', photos: [], trips: [{ uid: 't-1', materialId: 'mat-limestone', index: 0, indexText: '', marginPerIndex: 0, photo: '' }], mobil: 1, rit: 1, index: 0, marginPerIndex: 0 },
-                            { id: 2, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 02', photo: '', photos: [], trips: [{ uid: 't-2', materialId: 'mat-limestone', index: 0, indexText: '', marginPerIndex: 0, photo: '' }], mobil: 1, rit: 1, index: 0, marginPerIndex: 0 },
-                            { id: 3, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 03', photo: '', photos: [], trips: [{ uid: 't-3', materialId: 'mat-limestone', index: 0, indexText: '', marginPerIndex: 0, photo: '' }], mobil: 1, rit: 1, index: 0, marginPerIndex: 0 },
-                            { id: 4, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 04', photo: '', photos: [], trips: [{ uid: 't-4', materialId: 'mat-limestone', index: 0, indexText: '', marginPerIndex: 0, photo: '' }], mobil: 1, rit: 1, index: 0, marginPerIndex: 0 },
-                            { id: 5, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 05', photo: '', photos: [], trips: [{ uid: 't-5', materialId: 'mat-limestone', index: 0, indexText: '', marginPerIndex: 0, photo: '' }], mobil: 1, rit: 1, index: 0, marginPerIndex: 0 }
+                            { id: 1, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 01', photo: '', photos: [], trips: [{ uid: 't-1', materialId: 'mat-limestone', index: 0, marginPerIndex: 0, photo: '' }], mobil: 1, rit: 1, index: 0, marginPerIndex: 0 },
+                            { id: 2, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 02', photo: '', photos: [], trips: [{ uid: 't-2', materialId: 'mat-limestone', index: 0, marginPerIndex: 0, photo: '' }], mobil: 1, rit: 1, index: 0, marginPerIndex: 0 },
+                            { id: 3, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 03', photo: '', photos: [], trips: [{ uid: 't-3', materialId: 'mat-limestone', index: 0, marginPerIndex: 0, photo: '' }], mobil: 1, rit: 1, index: 0, marginPerIndex: 0 },
+                            { id: 4, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 04', photo: '', photos: [], trips: [{ uid: 't-4', materialId: 'mat-limestone', index: 0, marginPerIndex: 0, photo: '' }], mobil: 1, rit: 1, index: 0, marginPerIndex: 0 },
+                            { id: 5, materialId: 'mat-limestone', plateNumber: '', driverName: '', note: 'Armada 05', photo: '', photos: [], trips: [{ uid: 't-5', materialId: 'mat-limestone', index: 0, marginPerIndex: 0, photo: '' }], mobil: 1, rit: 1, index: 0, marginPerIndex: 0 }
                         ]
                     };
                 },
@@ -2506,8 +2506,7 @@
                     } else {
                         row.trips.forEach(t => {
                             if (t.indexText === undefined) {
-                                const _pIdx = this.parseDecimal(t.index);
-                                t.indexText = _pIdx ? String(_pIdx) : '';
+                                const _pIdx = this.parseDecimal(t.index); t.indexText = _pIdx ? String(_pIdx) : '';
                             }
                         });
                     }
@@ -2623,12 +2622,10 @@
                                     index: 0,
                                     marginPerIndex: 5000
                                 };
-                                const nextIdx = this.parseDecimal(lastTrip.index) || 0;
                                 trips.push({
                                     uid: 'tr-' + Date.now() + '-' + Math.random(),
                                     materialId: lastTrip.materialId || '',
-                                    index: nextIdx,
-                                    indexText: nextIdx ? String(nextIdx) : '',
+                                    index: this.parseDecimal(lastTrip.index) || 0,
                                     marginPerIndex: Number(lastTrip.marginPerIndex) || 0,
                                     photo: result.dataUrl
                                 });
@@ -3247,7 +3244,6 @@
                                     uid: 'tr-' + Date.now() + '-' + idx + '-' + Math.random(),
                                     materialId: 'mat-limestone',
                                     index: 0,
-                                    indexText: '',
                                     marginPerIndex: 5000,
                                     photo: item.dataUrl
                                 }]
@@ -3270,12 +3266,10 @@
                                         index: 0,
                                         marginPerIndex: 5000
                                     };
-                                    const nextIdx = this.parseDecimal(lastTrip.index) || 0;
                                     trips.push({
                                         uid: 'tr-' + Date.now() + '-' + idx + '-' + Math.random(),
                                         materialId: lastTrip.materialId || '',
-                                        index: nextIdx,
-                                        indexText: nextIdx ? String(nextIdx) : '',
+                                        index: this.parseDecimal(lastTrip.index) || 0,
                                         marginPerIndex: Number(lastTrip.marginPerIndex) || 0,
                                         photo: item.dataUrl
                                     });
@@ -3298,7 +3292,8 @@
 
                 calcTripTotal(trip) {
                     if (!trip) return 0;
-                    const idx = this.parseDecimal(trip.index);
+                    const rawIdx = (trip.indexText !== undefined && trip.indexText !== '') ? trip.indexText : trip.index;
+                    const idx = this.parseDecimal(rawIdx);
                     const margin = this.getEffectiveTripMarginPerIndex(trip);
                     return idx * margin;
                 },
@@ -3315,7 +3310,8 @@
                     const m = Number(row.mobil) || 1;
                     const trips = this.getRowTrips(row);
                     const sumIdx = trips.reduce((acc, t) => {
-                        return acc + (this.parseDecimal(t.index) || 0);
+                        const rawIdx = (t.indexText !== undefined && t.indexText !== '') ? t.indexText : t.index;
+                        return acc + (this.parseDecimal(rawIdx) || 0);
                     }, 0);
                     return Number((m * sumIdx).toFixed(2));
                 },
@@ -3588,17 +3584,13 @@
                 duplicateRow(idx) {
                     const source = this.rows[idx];
                     if (!source) return;
-                    const copyTrips = this.getRowTrips(source).map((t, tIdx) => {
-                        const idxVal = this.parseDecimal(t.index) || 0;
-                        return {
-                            uid: 'tr-' + Date.now() + '-' + tIdx + '-' + Math.random(),
-                            materialId: t.materialId || '',
-                            index: idxVal,
-                            indexText: idxVal ? String(idxVal) : '',
-                            marginPerIndex: Number(t.marginPerIndex) || 0,
-                            photo: ''
-                        };
-                    });
+                    const copyTrips = this.getRowTrips(source).map((t, tIdx) => ({
+                        uid: 'tr-' + Date.now() + '-' + tIdx + '-' + Math.random(),
+                        materialId: t.materialId || '',
+                        index: this.parseDecimal(t.index) || 0,
+                        marginPerIndex: Number(t.marginPerIndex) || 0,
+                        photo: ''
+                    }));
                     const copy = this.normalizeRow({
                         ...source,
                         id: Date.now() + Math.random(),
@@ -3679,7 +3671,8 @@
                     if (!mat) {
                         return Number(trip.marginPerIndex) || 0;
                     }
-                    return this.computeRowMarginFromMaterial(mat, trip.index);
+                    const rawIdx = (trip.indexText !== undefined && trip.indexText !== '') ? trip.indexText : trip.index;
+                    return this.computeRowMarginFromMaterial(mat, rawIdx);
                 },
 
                 computeRowMarginFromMaterial(mat, rowIndexVal) {
@@ -4561,11 +4554,10 @@
                     const hasPlate = Boolean(String(row.plateNumber || '').trim());
                     const hasDriver = Boolean(String(row.driverName || '').trim());
                     const noteStr = String(row.note || '').trim();
-                    const hasCustomNote = Boolean(noteStr && !/^Armada\s*\d+(\s*\(Copy\))?$/i.test(noteStr));
+                    const hasCustomNote = Boolean(noteStr) && !/^Armada\s*\d+$/i.test(noteStr);
                     const trips = this.getRowTrips(row);
-                    const hasPhoto = trips.some(t => Boolean(t.photo || t.photoRef));
-                    const hasPositiveIndex = trips.some(t => this.parseDecimal(t.index) > 0);
-                    return !hasPlate && !hasDriver && !hasCustomNote && !hasPhoto && !hasPositiveIndex;
+                    const hasTripDetail = trips.some(t => Boolean(t.materialId) || Boolean(t.photo));
+                    return !hasPlate && !hasDriver && !hasCustomNote && !hasTripDetail;
                 },
 
                 filterFilledRowsForPrint(rowsList) {
@@ -4580,61 +4572,54 @@
                 isRowUniformMaterial(row) {
                     const trips = this.getRowTrips(row);
                     if (trips.length === 0) return true;
-                    const firstName = this.getMaterialNameFromList(this.printData.materials, trips[0].materialId);
-                    return trips.every(t => this.getMaterialNameFromList(this.printData.materials, t.materialId) === firstName);
+                    const names = new Set(
+                        trips.map(t => this.getMaterialNameFromList(this.printData?.materials || this.materials, t.materialId))
+                    );
+                    return names.size === 1;
                 },
 
                 getRowPrintMaterialSummary(row) {
                     const trips = this.getRowTrips(row);
-                    if (trips.length === 0) return 'Manual';
-                    const uniqueNames = [];
-                    trips.forEach(t => {
-                        const nm = this.getMaterialNameFromList(this.printData.materials, t.materialId);
-                        if (!uniqueNames.includes(nm)) uniqueNames.push(nm);
-                    });
-                    return uniqueNames.join(' & ');
+                    const matList = this.printData?.materials || this.materials;
+                    const uniqueNames = Array.from(
+                        new Set(trips.map(t => this.getMaterialNameFromList(matList, t.materialId)))
+                    );
+                    return 'Material: ' + (uniqueNames.join(' + ') || 'Manual');
                 },
 
                 getAllPrintPhotos() {
-                    const items = [];
-                    const rows = this.getPrintableRows();
-                    rows.forEach((r, rIdx) => {
-                        const trips = this.getRowTrips(r);
-                        trips.forEach((tr, tIdx) => {
-                            if (tr.photo) {
-                                items.push({
-                                    row: r,
+                    const result = [];
+                    const rowsList = this.getPrintableRows();
+                    rowsList.forEach((row, rIdx) => {
+                        const trips = this.getRowTrips(row);
+                        trips.forEach((trip, tIdx) => {
+                            if (trip.photo) {
+                                result.push({
                                     rowNumber: rIdx + 1,
-                                    trip: tr,
+                                    row,
+                                    trip,
                                     tripIndex: tIdx + 1,
-                                    photoSrc: tr.photo
+                                    photoSrc: trip.photo
                                 });
                             }
                         });
                     });
-                    return items;
+                    return result;
                 },
 
                 async printActiveReport() {
-                    const printable = this.filterFilledRowsForPrint(this.rows);
-                    let totalRitase = 0;
-                    let totalVolume = 0;
-                    printable.forEach(r => {
-                        totalRitase += this.calcRowTotalRit(r);
-                        totalVolume += this.calcRowTotalIndex(r, this.materials);
-                    });
-                    this.printSnapshot = {
-                        date: this.activeDate || this.getTodayLocalISO(),
-                        dailyNote: this.dailyNote,
-                        materials: JSON.parse(JSON.stringify(this.materials)),
-                        rows: JSON.parse(JSON.stringify(printable)),
-                        totals: { totalRitase, totalVolume }
-                    };
-                    await this.$nextTick();
-                    setTimeout(() => {
+                    const filledCurrent = this.filterFilledRowsForPrint(this.rows);
+                    if (filledCurrent.length === 0) {
+                        const savedForDate = this.dailyRecords.find(r => r.date === this.activeDate) || this.dailyRecords[0];
+                        if (savedForDate) {
+                            await this.printSavedRecord(savedForDate);
+                            return;
+                        }
+                    }
+                    this.printSnapshot = null;
+                    this.$nextTick(() => {
                         window.print();
-                        this.printSnapshot = null;
-                    }, 150);
+                    });
                 },
 
                 async printSavedRecord(rec) {
@@ -4645,49 +4630,62 @@
                             hydrated = await window.FirebaseBridge.hydrateRecordPhotos(hydrated);
                         } catch (e) {}
                     }
-                    const printable = this.filterFilledRowsForPrint(hydrated.rows || []);
+                    const printableRows = this.filterFilledRowsForPrint(hydrated.rows || []);
                     let totalRitase = 0;
                     let totalVolume = 0;
-                    printable.forEach(r => {
+                    printableRows.forEach(r => {
                         totalRitase += this.calcRowTotalRit(r);
                         totalVolume += this.calcRowTotalIndex(r, hydrated.materials || this.materials);
                     });
                     this.printSnapshot = {
-                        ...hydrated,
-                        rows: printable,
+                        date: hydrated.date,
+                        dailyNote: hydrated.dailyNote || '',
+                        materials: hydrated.materials || this.materials,
+                        rows: printableRows,
                         totals: {
-                            ...(hydrated.totals || {}),
                             totalRitase,
                             totalVolume
                         }
                     };
-                    await this.$nextTick();
-                    setTimeout(() => {
+                    this.$nextTick(() => {
                         window.print();
-                        this.printSnapshot = null;
-                    }, 180);
+                        setTimeout(() => {
+                            this.printSnapshot = null;
+                        }, 500);
+                    });
                 },
 
                 exportCSV() {
-                    const headers = ['Tanggal', 'No', 'No. Plat', 'Supir', 'Catatan', 'Total Rit', 'Total Volume (m3)', 'Total Margin (Rp)'];
+                    const headers = [
+                        'No',
+                        'No. Plat',
+                        'Nama Supir',
+                        'Armada / Catatan',
+                        'Mobil',
+                        'Total Rit',
+                        'Total Index (m3)',
+                        'Total Margin (Rp)'
+                    ];
                     const csvRows = [headers.join(';')];
-                    this.rows.forEach((r, i) => {
+                    this.rows.forEach((r, idx) => {
                         csvRows.push([
-                            `"${this.activeDate}"`,
-                            i + 1,
-                            `"${(r.plateNumber || '').replace(/"/g, '""')}"`,
-                            `"${(r.driverName || '').replace(/"/g, '""')}"`,
-                            `"${(r.note || '').replace(/"/g, '""')}"`,
+                            idx + 1,
+                            `"${(r.plateNumber || '-').replace(/"/g, '""')}"`,
+                            `"${(r.driverName || '-').replace(/"/g, '""')}"`,
+                            `"${(r.note || '-').replace(/"/g, '""')}"`,
+                            Number(r.mobil) || 1,
                             this.calcRowTotalRit(r),
                             this.calcRowTotalIndex(r),
-                            this.calcRowTotal(r)
+                            Math.round(this.calcRowTotal(r))
                         ].join(';'));
                     });
-                    const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+
+                    const csvString = '\uFEFF' + csvRows.join('\n');
+                    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
                     const url = URL.createObjectURL(blob);
                     const link = document.createElement('a');
                     link.setAttribute('href', url);
-                    link.setAttribute('download', `Laporan_Operasional_${this.activeDate}.csv`);
+                    link.setAttribute('download', `Operasional_Angkutan_${this.activeDate || this.getTodayLocalISO()}.csv`);
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);
@@ -4696,43 +4694,54 @@
                 },
 
                 exportHistoryCSV() {
-                    const headers = ['Tanggal', 'Catatan', 'Mobil', 'Rit', 'Volume (m3)', 'Total Margin (Rp)', 'Investor (Rp)', 'Pekerja 1 (Rp)', 'Pekerja 2 (Rp)'];
+                    const headers = [
+                        'Tanggal',
+                        'Catatan Proyek',
+                        'Mobil',
+                        'Ritase',
+                        'Volume (m3)',
+                        'Total Margin (Rp)',
+                        'Investor (Rp)',
+                        'Pekerja 1 (Rp)',
+                        'Pekerja 2 (Rp)'
+                    ];
                     const csvRows = [headers.join(';')];
                     this.filteredDailyRecords.forEach(rec => {
                         csvRows.push([
                             `"${this.formatFullDateID(rec.date)}"`,
-                            `"${(rec.dailyNote || '').replace(/"/g, '""')}"`,
+                            `"${(rec.dailyNote || '-').replace(/"/g, '""')}"`,
                             rec.totals?.totalMobil || 0,
                             rec.totals?.totalRitase || 0,
                             rec.totals?.totalVolume || 0,
-                            rec.totals?.grandTotalMargin || 0,
-                            rec.profitSplit?.investorDaily || 0,
-                            rec.profitSplit?.pekerja1Daily || 0,
-                            rec.profitSplit?.pekerja2Daily || 0
+                            Math.round(rec.totals?.grandTotalMargin || 0),
+                            Math.round(rec.profitSplit?.investorDaily || 0),
+                            Math.round(rec.profitSplit?.pekerja1Daily || 0),
+                            Math.round(rec.profitSplit?.pekerja2Daily || 0)
                         ].join(';'));
                     });
-                    const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+
+                    const csvString = '\uFEFF' + csvRows.join('\n');
+                    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
                     const url = URL.createObjectURL(blob);
                     const link = document.createElement('a');
                     link.setAttribute('href', url);
-                    link.setAttribute('download', `Riwayat_Operasional_${this.historyMonthFilter || 'Semua'}.csv`);
+                    link.setAttribute('download', `Riwayat_Operasional_${this.historyMonthFilter || this.getTodayLocalISO()}.csv`);
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);
                     URL.revokeObjectURL(url);
-                    this.showToast('Riwayat CSV berhasil diunduh');
+                    this.showToast('Rekap Riwayat CSV diunduh');
                 },
 
                 exportBackupJSON() {
-                    const payload = {
+                    const backup = {
                         exportedAt: new Date().toISOString(),
                         workingDays: this.workingDays,
                         splitLabels: this.splitLabels,
-                        driverList: this.driverList,
                         materials: this.materials,
                         dailyRecords: this.dailyRecords
                     };
-                    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
                     const url = URL.createObjectURL(blob);
                     const link = document.createElement('a');
                     link.setAttribute('href', url);
@@ -4752,9 +4761,8 @@
                         try {
                             const data = JSON.parse(e.target.result);
                             if (Array.isArray(data.materials)) this.materials = data.materials;
-                            if (Array.isArray(data.driverList)) this.driverList = data.driverList;
-                            if (data.workingDays) this.workingDays = data.workingDays;
                             if (data.splitLabels) this.splitLabels = data.splitLabels;
+                            if (data.workingDays) this.workingDays = data.workingDays;
                             if (Array.isArray(data.dailyRecords)) {
                                 this.dailyRecords = data.dailyRecords;
                                 if (window.FirebaseBridge && this.cloudStatus === 'connected') {
@@ -4766,7 +4774,7 @@
                             this.saveState();
                             this.showToast('Data backup JSON berhasil dipulihkan');
                         } catch (err) {
-                            this.showToast('File JSON tidak valid', 'info');
+                            this.showToast('File JSON tidak valid: ' + err.message, 'info');
                         } finally {
                             event.target.value = '';
                         }
